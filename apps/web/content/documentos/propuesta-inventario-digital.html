@@ -1142,7 +1142,11 @@ function getVers(c,a){ // archivos de cada arte por duración de pantalla
 const usados=m=>m.reduce((x,y)=>x+y.s,0);
 const artesDe=c=>[...new Set(camps[c].cargas.flatMap(cg=>cg.pat.map(p=>p.a)))].sort((x,y)=>x-y);
 const cargaDeArte=(c,a)=>camps[c].cargas.findIndex(cg=>cg.pat.some(p=>p.a===a));
-const artCompleto=(c,a)=>dursDe(c).every(d=>usados(getVers(c,a)[d])===d);
+// Si los medios de un arte son más cortos que el slot, se define la duración del arte
+// (entre lo que duran sus medios y el slot). Con la duración definida, el arte se puede cerrar.
+const durDef=(c,a,d)=>{ const u=usados(getVers(c,a)[d]), v=(camps[c].durArt||{})[a+':'+d]; return u>0&&u<d&&v>=u&&v<=d?v:null; };
+const slotOk=(c,a,d)=>{ const u=usados(getVers(c,a)[d]); return u===d||durDef(c,a,d)!==null; };
+const artCompleto=(c,a)=>dursDe(c).every(d=>slotOk(c,a,d));
 function renderRot(){
   if(ready) setTimeout(renderCierres,0); // los cierres dependen de todo lo anterior
   if(rotCamp>=camps.length) rotCamp=0;
@@ -1171,13 +1175,15 @@ function renderRot(){
   $('#verMasiva').textContent=`Asignación masiva: video de 10 s en todas sus pantallas`;
   const V=getVers(rotCamp,verArt);
   $('#verDur').innerHTML=dursDe(rotCamp).map(d=>{ const m=V[d], u=usados(m), n=pantDe(rotCamp).filter(i=>SCREENS[i].dur===d).length, esc=Math.max(d,u);
-    const st=u===d?'<span class="tag ok">Slot completo</span>':u<d?`<span class="tag warn">Faltan ${d-u} s</span>`:`<span class="tag bad">Excede ${u-d} s</span>`;
+    const dd=durDef(rotCamp,verArt,d);
+    const st=u===d?'<span class="tag ok">Slot completo</span>':u>d?`<span class="tag bad">Excede ${u-d} s</span>`:dd!==null?`<span class="tag ok">Duración definida: ${dd} s</span>`:`<span class="tag warn">Faltan ${d-u} s</span>`;
+    const defRow=u>0&&u<d?`<div class="btn-row" style="align-items:center"><span class="reel-meta">El arte es más corto que el slot. Duración del arte:</span><input type="number" data-dd="${d}" min="${u}" max="${d}" step="1" value="${dd??d}" style="width:72px" aria-label="Duración del arte en el slot de ${d} s"> <span class="reel-meta">s (de ${u} a ${d})</span><button data-vd="${d}" data-vdef="1">${dd!==null?'Actualizar duración':'Definir duración'}</button></div>`:'';
     return `<div class="dur-card"><div class="dur-h"><b>Slot de ${d} s</b><span class="reel-meta">${n} ${n===1?'pantalla':'pantallas'}</span>${st}<span class="reel-meta">${u} s de ${d} s</span></div>
       <div class="fillbar">${m.map(x=>`<div class="seg ${x.t}" style="width:${x.s/esc*100}%">${x.t==='vid'?'Video':'Imagen'} ${x.s} s</div>`).join('')}<div class="limit" style="left:${d/esc*100}%" title="Fin del slot"></div></div>
-      <div class="btn-row"><button data-vd="${d}" data-vt="img" data-vs="5">+ Imagen 5 s</button><button data-vd="${d}" data-vt="vid" data-vs="${d}">+ Video ${d} s</button><button data-vd="${d}" data-vt="vid" data-vs="7">+ Video 7 s</button><button data-vd="${d}" data-vclr="1">Vaciar</button></div></div>`; }).join('');
-  const pend=[]; artesDe(rotCamp).forEach(a=>{const VV=getVers(rotCamp,a); dursDe(rotCamp).forEach(d=>{if(usados(VV[d])!==d) pend.push(`${artName(rotCamp,a)} (carga ${cargaDeArte(rotCamp,a)+1}) en ${d} s`);});});
+      <div class="btn-row"><button data-vd="${d}" data-vt="img" data-vs="5">+ Imagen 5 s</button><button data-vd="${d}" data-vt="vid" data-vs="${d}">+ Video ${d} s</button><button data-vd="${d}" data-vt="vid" data-vs="7">+ Video 7 s</button><button data-vd="${d}" data-vclr="1">Vaciar</button></div>${defRow}</div>`; }).join('');
+  const pend=[]; artesDe(rotCamp).forEach(a=>{const VV=getVers(rotCamp,a); dursDe(rotCamp).forEach(d=>{if(!slotOk(rotCamp,a,d)) pend.push(`${artName(rotCamp,a)} (carga ${cargaDeArte(rotCamp,a)+1}) en ${d} s`);});});
   $('#verStatus').innerHTML=pend.length?`<span class="tag bad">No se puede cerrar</span> ${nombreCamp(rotCamp)}, falta ajustar: ${pend.join(' · ')}.`:
-    `<span class="tag ok">Todo completo</span> Todos los artes de la ${nombreCamp(rotCamp).toLowerCase()} llenan el slot en todas sus duraciones. Se puede cerrar la asignación.`;
+    `<span class="tag ok">Todo completo</span> Todos los artes de la ${nombreCamp(rotCamp).toLowerCase()} llenan el slot o tienen su duración definida en todas sus duraciones. Se puede cerrar la asignación.`;
   // 4 · Resultado en un bloque
   { const BS=bloques(i=>enCamp(rotCamp,SCREENS[i])), bf=bloqueDe(foco,BS); $('#rotPant').innerHTML=BS.map(b=>`<option value="${b[0]}" ${b===bf?'selected':''}>${bloqueTxt(b)}</option>`).join(''); }
   $('#rotModo').value=rotContinuo?'continuo':'diario';
@@ -1211,6 +1217,8 @@ $('#rotPat').addEventListener('input',e=>{ const r=e.target; if(r.type!=='range'
 $('#rotPat').addEventListener('change',e=>{ if(e.target.type!=='range') return; renderRot(); renderCal(); });
 $('#verTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; verArt=+b.dataset.va; renderRot(); });
 $('#verDur').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const V=getVers(rotCamp,verArt), d=+b.dataset.vd;
+  if(b.dataset.vdef){ const inp=$(`#verDur input[data-dd="${d}"]`), u=usados(V[d]), v=Math.round(+inp.value);
+    const C=camps[rotCamp]; C.durArt=C.durArt||{}; C.durArt[verArt+':'+d]=Math.min(d,Math.max(u,isFinite(v)?v:d)); renderRot(); return; }
   if(b.dataset.vclr) V[d]=[]; else if(V[d].length<4) V[d].push({t:b.dataset.vt,s:+b.dataset.vs}); renderRot(); });
 $('#verMasiva').onclick=()=>{ const V=getVers(rotCamp,verArt); dursDe(rotCamp).forEach(d=>V[d]=[{t:'vid',s:10}]); renderRot(); };
 
@@ -1248,7 +1256,7 @@ renderDisp(false);
    ========================================================= */
 const ANUNCIANTE='Anunciante X', ARCHIVO='programacion-digital';
 const medios=m=>m.length?m.map(x=>(x.t==='vid'?'Video ':'Imagen ')+x.s+' s').join(' + '):'Sin medios';
-const estadoSlot=(m,d)=>{const u=usados(m); return u===d?'Completo':u<d?`faltan ${d-u} s`:`excede ${u-d} s`;};
+const estadoSlot=(c,a,d)=>{const u=usados(getVers(c,a)[d]); return slotOk(c,a,d)?'Completo':u<d?`faltan ${d-u} s`:`excede ${u-d} s`;};
 const pct1=v=>(Math.round(v*1000)/10).toLocaleString('es-MX')+'%';
 const progDe=c=>'PROG-'+String(c+1).padStart(2,'0');
 function periodoTxt(){ return fecha(0,{day:'numeric',month:'short'})+' – '+fecha(DIAS-1,{day:'numeric',month:'short',year:'numeric'}); }
@@ -1265,7 +1273,7 @@ function datosCierre(){
   return camps.map((C,c)=>{ const f=F.filter(x=>x.c===c), reels=f.reduce((a,x)=>a+x.reels,0), D=dursDe(c);
     const arts=artesDe(c).filter(a=>f.some(x=>x.a===a)).map(a=>{ const r=f.filter(x=>x.a===a).reduce((s,x)=>s+x.reels,0), j=cargaDeArte(c,a);
       const rota=camps[c].cargas[j].pat.map(q=>q.a).filter(x=>x!==a&&f.some(y=>y.a===x)).map(x=>artName(c,x)).join(', ')||'—';
-      return {a,pct:reels?r/reels:0,rota,est:D.map(d=>estadoSlot(getVers(c,a)[d],d)),vers:D.map(d=>{const m=getVers(c,a)[d], e=estadoSlot(m,d); return medios(m)+(e==='Completo'?'':' ('+e+')');})}; });
+      return {a,pct:reels?r/reels:0,rota,est:D.map(d=>estadoSlot(c,a,d)),vers:D.map(d=>{const m=getVers(c,a)[d], e=estadoSlot(c,a,d), dd=durDef(c,a,d); return medios(m)+(e==='Completo'?(dd!==null?' (duración definida: '+dd+' s)':''):' ('+e+')');})}; });
     return {c,C,f,arts,D,prog:progDe(c)}; });
 }
 // Redacción para Excel: oraciones completas en una sola línea.
