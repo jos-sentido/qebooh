@@ -97,17 +97,34 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
 .lead{font-weight:300;font-size:24px;line-height:1.5;color:var(--mu);max-width:980px;margin-top:22px}
 .foot{margin-top:auto;padding-top:22px;font-size:20px;font-weight:300;color:var(--mu);line-height:1.45}
 .foot b{color:var(--tx);font-weight:500}
+.aviso{margin-top:8px;font-family:var(--mono);font-size:13.5px;letter-spacing:.05em;color:var(--mu);line-height:1.5}
 
 /* cromo */
 #chrome{position:absolute;left:110px;right:110px;bottom:36px;display:flex;align-items:center;justify-content:space-between;z-index:6;pointer-events:none}
 #chrome .logo{height:28px;opacity:.8;transition:opacity .3s}
 #chrome.bare .logo{opacity:0}
-#nav{display:flex;align-items:center;gap:13px;pointer-events:auto}
-#nav button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line2);background:transparent;cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s}
+#nav{display:flex;align-items:center;gap:16px;pointer-events:auto}
+#nav button{width:60px;height:60px;border-radius:50%;border:1.5px solid var(--line2);background:rgba(23,15,34,.55);cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s,transform .15s}
+#nav button:active{transform:scale(.94)}
 #nav button:hover{background:var(--surf2);border-color:var(--lilac)}
 #nav button:focus-visible{outline:2px solid var(--lilac);outline-offset:3px}
-#nav svg{width:17px;height:17px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#count{font-family:var(--mono);font-size:14px;color:var(--mu);min-width:62px;text-align:center}
+#nav svg{width:24px;height:24px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#count{font-family:var(--mono);font-size:19px;color:var(--tx);min-width:86px;text-align:center}
+
+/* Flechas laterales: fuera del escenario, del tamano de la ventana, para
+   avanzar o regresar con un clic desde cualquier lado. Translucidas hasta
+   que el cursor se acerca. Solo en PC. */
+.lado{position:fixed;top:50%;z-index:80;width:64px;height:64px;margin-top:-32px;border-radius:50%;
+  border:1px solid rgba(185,166,255,.28);background:rgba(23,15,34,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:grid;place-items:center;cursor:pointer;opacity:.4;transition:opacity .25s,background .2s,border-color .2s,transform .15s}
+.lado svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lado:hover,.lado:focus-visible{opacity:1;background:rgba(120,96,240,.45);border-color:var(--lilac);outline:none}
+.lado:active{transform:scale(.94)}
+#ladoIzq{left:18px}
+#ladoDer{right:18px}
+.lado.fuera{opacity:0;pointer-events:none}
+body.m .lado{display:none}
+@media (hover:none){.lado{opacity:.55}}
 #ticks{position:absolute;left:0;right:0;top:0;height:3px;display:flex;gap:3px;z-index:6}
 #ticks i{flex:1;background:rgba(185,166,255,.12);transition:background .3s}
 #ticks i.done{background:var(--brand)}
@@ -158,7 +175,7 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
 .sem-izq h2{font-size:46px;max-width:400px}
 .sem-izq .lead{font-size:19px;line-height:1.55;max-width:395px;margin-top:20px}
 
-.cont{margin-top:36px;max-width:330px}
+.cont{margin-top:36px;max-width:400px}
 .cont-n{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:800;text-transform:uppercase;color:#fff}
 .cont-n #semN{font-size:30px;line-height:1}
 .cont-n .tot{font-size:15px;color:var(--mu)}
@@ -166,6 +183,12 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
   border:1px solid var(--line2);background:transparent;font-family:"Barlow",sans-serif;font-size:11.5px;font-weight:600;
   letter-spacing:.14em;text-transform:uppercase;color:#fff;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s,border-color .2s,background .2s}
 #semReplay.on{opacity:1;pointer-events:auto}
+/* anterior / siguiente del mazo */
+.sem-nav{display:inline-flex;gap:8px;margin-left:14px}
+.sem-nav button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:rgba(23,15,34,.6);cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s,opacity .2s}
+.sem-nav button:hover{background:var(--surf2);border-color:var(--lilac)}
+.sem-nav button:disabled{opacity:.3;cursor:default}
+.sem-nav svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #semReplay:hover{border-color:var(--brand2);background:var(--surf2)}
 .cont .barra{display:block;height:4px;background:rgba(255,255,255,.1);margin-top:15px}
 .cont .barra i{display:block;height:100%;background:var(--grad);width:16.6%;transition:width .5s ease}
@@ -643,7 +666,7 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
 .lvl.out .n{border-color:var(--amber);color:var(--amber)}
 
 /* ============ 10 · tres diferenciadores ============ */
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:auto 0 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:auto 0}   /* centradas entre el titulo y la navegacion */
 .tcard{border-radius:24px;padding:56px 32px 52px;background:var(--surf);border:1px solid var(--line);position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
 .tcard.new{background:linear-gradient(160deg,rgba(120,96,240,.28),rgba(120,96,240,.10));border-color:var(--brand)}
 .tcard .pill{position:absolute;top:20px;right:22px;font-size:13px;font-weight:500;padding:5px 12px;border-radius:999px;background:rgba(192,69,216,.18);color:var(--mag)}
@@ -783,9 +806,366 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
 #sEnd .sign b{color:#fff;font-weight:500}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* Inventarios: como la pantalla real (indicadores, barra de herramientas, tabla
+   con actividad y estatus, e historial de campanas de la cara seleccionada). */
+.iv-top{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:8px}
+.iv-k{padding:7px 13px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.iv-k span{display:block;font-size:10.5px;color:var(--mu)}
+.iv-k b{display:block;margin-top:2px;font-size:22px;font-weight:300;color:#fff}
+.iv-k b em{font-style:normal;font-size:10px;color:#f0809f}
+.iv-k.nd b{color:#f0809f}
+.iv-k u{display:inline-block;margin-top:4px;font-size:9.5px;text-decoration:none;color:var(--mu2)}
+.iv-k:first-child u{padding:1px 8px;border-radius:999px;border:1px solid var(--line2)}
+.iv-k .sk-prog{margin-top:6px;height:4px}
+.iv-tool{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.iv-tool span{flex:none;padding:5px 10px;border-radius:8px;font-size:10.5px;color:var(--tx);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);white-space:nowrap}
+.iv-tool .q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--mu2)}
+.iv-tool .on{background:rgba(120,96,240,.22);border-color:rgba(120,96,240,.5)}
+.iv-tool .cm{background:rgba(240,156,48,.9);border-color:transparent;color:#1b1206;font-weight:600}
+.iv-tool .nv{background:var(--grad);border-color:transparent;color:#fff;font-weight:600}
+.iv-split{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:10px;flex:1;min-height:0}
+.iv-tabla{display:flex;flex-direction:column;min-width:0;border-radius:11px;border:1px solid rgba(255,255,255,.06);overflow:hidden}
+.iv-r{display:grid;grid-template-columns:92px 54px minmax(0,1.4fr) 70px 70px 72px 76px 76px;gap:8px;align-items:center;padding:4px 11px;font-size:10.5px;color:var(--tx);border-top:1px solid rgba(255,255,255,.05)}
+.iv-r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iv-r .k{font-family:var(--mono);font-size:10.5px}
+.iv-r .u{color:var(--mu)}
+.iv-hd{border-top:0;background:rgba(120,96,240,.10);font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.iv-r.sel{background:rgba(120,96,240,.10);box-shadow:inset 3px 0 0 var(--brand)}
+.iv-r.off{opacity:.42}
+.iv-p{justify-self:start;padding:1px 8px;border-radius:999px;font-size:9.5px;border:1px solid}
+.iv-p.disp{color:#7ee0a6;border-color:rgba(126,224,166,.4);background:rgba(126,224,166,.08)}
+.iv-p.ocu{color:#8fb4ff;border-color:rgba(143,180,255,.45);background:rgba(143,180,255,.10)}
+.iv-p.act{color:#7ee0a6;border-color:rgba(126,224,166,.3)}
+.iv-p.blo{color:#f0809f;border-color:rgba(240,128,159,.45);background:rgba(240,128,159,.10)}
+.iv-hist{display:flex;flex-direction:column;gap:5px;min-width:0;padding:8px 10px;overflow:hidden;border-radius:11px;background:rgba(120,96,240,.07);border:1px solid rgba(120,96,240,.3)}
+.iv-hh b{display:block;font-size:12px;color:#fff}
+.iv-hh span{display:block;margin-top:1px;font-family:var(--mono);font-size:9.5px;color:var(--mu)}
+.iv-tabs{display:flex;gap:12px;font-size:10.5px;color:var(--mu2);border-bottom:1px solid rgba(255,255,255,.07);padding-bottom:4px}
+.iv-tabs .on{color:var(--lilac);box-shadow:0 5px 0 -3px var(--lilac)}
+.iv-c{padding:5px 9px;border-radius:9px;background:rgba(13,8,20,.5);border:1px solid rgba(255,255,255,.06)}
+.iv-c .h{display:flex;align-items:center;gap:7px}
+.iv-c .h b{font-family:var(--mono);font-size:10px;color:var(--lilac)}
+.iv-c p{margin-top:2px;font-size:11px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iv-c em{display:inline-block;margin-top:1px;font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--cyan)}
+.iv-t{padding:0 7px;border-radius:999px;font-size:9px;border:1px solid}
+.iv-t.v{color:#7ee0a6;border-color:rgba(126,224,166,.4)}
+.iv-t.a{color:var(--mu);border-color:var(--line2)}
+
+/* ===================== MODO MOVIL =====================
+   La version de PC es un escenario fijo de 1600x900 escalado; la movil es el
+   mismo contenido en vertical, lamina tras lamina, con scroll normal. No es
+   responsivo: son dos modos y el selector de arriba cambia entre ellos.
+   Las piezas que solo existen a lo ancho (el nudo, la matriz de ocupacion, el
+   comparativo) se deslizan en horizontal dentro de su lamina. */
+#mswitch{position:fixed;top:14px;right:14px;z-index:90;display:none;
+  gap:4px;padding:4px;border-radius:999px;background:rgba(23,15,34,.94);border:1px solid var(--line2);
+  box-shadow:0 8px 28px rgba(0,0,0,.55);backdrop-filter:blur(10px)}
+#mswitch button{display:flex;align-items:center;gap:7px;padding:9px 16px;border:0;border-radius:999px;
+  background:transparent;font-family:"Barlow",sans-serif;font-size:13px;font-weight:600;color:var(--mu);
+  line-height:1;cursor:pointer;transition:background .2s,color .2s}
+#mswitch button[aria-pressed="true"]{background:var(--grad);color:#fff}
+#mswitch svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.tiene-modos #mswitch{display:flex}
+
+html.m,html.m body{height:auto;overflow:visible auto;-webkit-text-size-adjust:100%}
+body.m #viewport{position:static;display:block}
+body.m #stage{width:100%;height:auto;transform:none !important;overflow:visible}
+body.m #stage::after{position:fixed}
+body.m #chrome{display:none}
+body.m #ticks{position:fixed;top:0;height:3px}
+body.m .slide{position:static;inset:auto;display:block;opacity:1;visibility:visible;transition:none;
+  padding:52px 20px 60px;border-top:1px solid var(--line)}
+body.m .slide:first-of-type{border-top:0}
+body.m .cuerpo{margin:0}
+body.m .cuerpo ~ .foot{padding-top:22px}
+body.m #mswitch{top:auto;right:50%;bottom:14px;transform:translateX(50%)}
+
+/* Movil elegido desde una pantalla ancha: la columna se queda del ancho de un
+   telefono, centrada, en vez de estirar la version vertical a lo ancho. */
+@media (min-width:861px){
+  html.m,html.m body{background:#07040b}
+  body.m #stage{max-width:430px;margin:28px auto 96px;border:1px solid var(--line2);border-radius:30px;
+    box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 0 8px rgba(23,15,34,.6)}
+  body.m #ticks{left:50%;right:auto;width:400px;top:6px;transform:translateX(-50%);border-radius:3px;overflow:hidden}
+}
+
+/* Tipografia */
+body.m h1{font-size:33px;line-height:1.05}
+body.m h2{font-size:24px;max-width:none}
+body.m h3{font-size:18px !important}
+body.m .lead{font-size:16px;line-height:1.5;max-width:none;margin-top:14px}
+body.m .foot{font-size:15px;padding-top:20px;margin-top:22px}
+body.m .aviso{font-size:11px;margin-top:10px}
+body.m .kicker{font-size:11.5px;letter-spacing:.2em;margin-bottom:11px;gap:9px}
+body.m .kicker::before{width:20px;height:4px}
+body.m .bart{font-size:11px;padding:3px 9px}
+body.m .icirc{width:40px;height:40px}
+body.m .icirc.lg{width:48px;height:48px}
+
+/* Rejillas: todo a una columna */
+body.m .sino,body.m .mods,body.m .feats,body.m .lvls,body.m .three,body.m .peso,
+body.m .lanes,body.m .pipe,body.m .pu-rejilla,body.m .sk-split,body.m .sk-split2,
+body.m .bu-split,body.m .bu-geo,body.m .sk-kanban{grid-template-columns:minmax(0,1fr) !important}
+body.m .sk-kpi{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+body.m .sk-est,body.m .sk-sap,body.m .bu-top{grid-template-columns:minmax(0,1fr) !important}
+body.m .arw{display:none}
+
+/* Piezas anchas: se deslizan en horizontal dentro de su lamina */
+body.m .desliza{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+  margin:0 -20px;padding:0 20px;scrollbar-width:thin}
+body.m .desliza > *{flex:none}
+body.m .desliza::after{content:"";display:block;width:4px;flex:none}
+body.m .nota-desliza{margin-top:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--mu2)}
+body.m .nota-desliza::before{content:"\2194";margin-right:7px}
+
+/* 1 portada */
+body.m #s1{padding:46px 20px 56px}
+body.m #s1 .wrap{position:static}
+body.m #s1 .logo-big{height:52px}
+body.m #s1 .ekick{margin-top:30px;font-size:11.5px;letter-spacing:.17em;gap:10px}
+body.m #s1 .ekick i{width:22px;height:4px}
+body.m #s1 h1{font-size:38px;max-width:none;margin-top:16px}
+body.m #s1 .meta{position:static;margin-top:30px;font-size:12px}
+body.m #s1cruces,body.m #s1glow{display:none}
+body.m #link{position:static;height:auto;margin-top:34px}
+body.m #cover{position:static;width:100%;height:120px}
+body.m .sysc{position:static;transform:none;opacity:1;margin-top:14px;padding:13px 16px;border-radius:15px}
+body.m .sysc b{font-size:17px}
+body.m .sysc .d{font-size:12.5px}
+body.m .rt{position:static;transform:none;justify-content:center;margin-top:18px;opacity:1}
+
+/* 2 la semana: el mismo mazo que en PC, con la carta en vertical. Las cartas
+   se apilan en una sola celda de rejilla, asi el mazo toma la altura de la
+   carta mas alta; el espacio de abajo es para las que asoman detras. La que
+   sale con el swipe se recorta en el borde de la lamina. */
+body.m #s2{overflow-x:clip}
+body.m .semana{display:block}
+body.m .sem-izq h2{font-size:24px;max-width:none}
+body.m .sem-izq .lead{max-width:none}
+body.m .onda-chica{display:none}
+body.m .cont{max-width:none;margin-top:20px}
+body.m .cont-n #semN{font-size:24px}
+body.m .cont-n .tot{font-size:13px}
+body.m .mazo{display:grid;height:auto;margin-top:20px;padding-bottom:54px}
+body.m .carta{position:relative;inset:auto;grid-area:1/1}
+body.m .carta article{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;border-radius:18px}
+body.m .carta .oscuro{padding:18px 18px 20px;gap:14px}
+body.m .carta .oscuro::after{inset:auto 0 0 0;width:auto;height:4px;
+  background:linear-gradient(to right,var(--brand),var(--brand2),var(--mag))}
+body.m .carta .oscuro h3{font-size:21px !important}
+body.m .carta .claro{padding:18px;gap:14px}
+body.m .carta .hist{font-size:15px}
+body.m .carta .sol b{font-size:15px}
+body.m .carta .sol i{width:34px;height:34px;font-size:16px}
+
+/* 3 el nudo */
+body.m #board{display:flex;flex-direction:column;height:auto;padding:14px 0 16px;border-radius:18px}
+body.m #status{order:-1;position:relative;margin:0 14px 16px;min-height:34px}
+body.m .chip{font-size:13px;padding:7px 13px;white-space:normal}
+body.m #wave{width:100%;height:auto;aspect-ratio:460/820}
+body.m #replay{position:static;margin:6px 14px 0}
+
+/* 5 matriz de ocupacion */
+/* La matriz cabe en la pantalla: el nombre de la cara va en su propio
+   renglon y debajo los cuatro periodos, cada celda con lo esencial. */
+body.m .oc-marco{height:auto}
+body.m .oc-pasos{flex-wrap:wrap;gap:6px;padding:9px 12px}
+body.m .oc-pasos span{font-size:11px;padding:3px 10px}
+body.m .oc-pasos .oc-filtro{display:none}
+body.m .oc-tabla{height:auto;padding:10px;gap:10px}
+body.m .oc-fila{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+body.m .oc-fila .oc-inv{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:8px;padding:0}
+body.m .oc-inv b{font-size:12px}
+body.m .oc-inv em{margin:0;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.m .oc-cab{padding-bottom:5px}
+body.m .oc-cab .oc-inv{display:none}
+body.m .oc-cab span{font-size:9.5px;letter-spacing:.02em}
+body.m .oc-c{padding:6px 7px;border-radius:7px;min-height:44px;justify-content:flex-start}
+body.m .oc-c.libre{font-size:0;justify-content:center}
+body.m .oc-c.libre::after{content:"Libre";font-size:10px;letter-spacing:.08em}
+body.m .oc-c.vend b{font-size:8.5px;letter-spacing:.06em}
+body.m .oc-c.vend u{font-size:10.5px;line-height:1.2;border:0;white-space:normal;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.m .oc-c.vend s{display:none}
+
+/* 6 modulos: el menu pasa a una tira de fichas arriba */
+body.m .app{display:block;height:auto}
+body.m .app-nav{flex-direction:row;border-radius:16px;padding:10px;gap:7px;overflow-x:auto}
+body.m .app-marca,body.m .app-nav li.sep{display:none}
+body.m .app-nav ul{flex-direction:row;gap:7px}
+body.m .mnu{white-space:nowrap;padding:8px 13px;font-size:12.5px;border-radius:999px}
+body.m .app-main{margin-top:18px;min-height:0}
+body.m .pane{position:static;display:none;opacity:1;visibility:visible;transition:none}
+body.m .pane.on{display:block}
+body.m .pane-h h3{font-size:20px !important}
+body.m .pane-h p{font-size:14.5px;max-width:none}
+body.m .pane-chips li{font-size:11.5px;padding:4px 10px}
+body.m .marco{flex:none;margin-top:14px}
+body.m .marco-b{display:block;height:auto;padding:12px}
+body.m .marco-pie{font-size:9.5px}
+body.m .sk-rows li{grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:12.5px}
+body.m .sk-rows li .c2,body.m .sk-rows li .c3{display:none}
+body.m .sk-bars li{grid-template-columns:96px minmax(0,1fr) 48px;font-size:11.5px}
+body.m .sk-filtros span:nth-child(n+6){display:none}
+body.m .sk-mapa,body.m .sk-mini{min-height:150px}
+body.m .bu-lista,body.m .bu-mapa{min-height:160px}
+body.m .bu-h,body.m .bu-r{grid-template-columns:minmax(0,1fr) 68px;gap:8px}
+body.m .bu-h span:nth-child(n+3),body.m .bu-r span:nth-child(n+3){display:none}
+body.m .sk-chat .m{max-width:92%;font-size:13px}
+body.m .sk-ficha .f{font-size:11.5px}
+
+
+/* Inventarios en movil: indicadores lado a lado, herramientas en fila corta,
+   tabla con codigo, cara y estados, e historial debajo */
+body.m .iv-top{grid-template-columns:1fr 1fr !important}
+body.m .iv-k b{font-size:18px}
+body.m .iv-tool{flex-wrap:wrap}
+body.m .iv-tool span:not(.q):not(.cm):not(.nv){display:none}
+body.m .iv-tool .q{flex-basis:100%}
+body.m .iv-split{display:block}
+body.m .iv-r{grid-template-columns:minmax(0,1fr) 78px 70px;gap:6px;padding:6px 9px}
+body.m .iv-r > span:nth-child(2),body.m .iv-r > span:nth-child(3),body.m .iv-r > span:nth-child(4),body.m .iv-r > span:nth-child(5),body.m .iv-r > span:nth-child(6){display:none}
+body.m .iv-hist{margin-top:10px}
+
+/* 8 dos sistemas: los tres bloques en vertical y sin la ruta */
+body.m .conex{display:block}
+body.m .nodo-s{padding:18px;border-radius:18px}
+body.m .nodo-s + .puente,body.m .puente + .nodo-s{margin-top:14px}
+body.m .nodo-s h3{font-size:22px !important;margin-top:16px}
+body.m .ns-caps{margin-top:14px}
+body.m .ns-caps li{font-size:12px;padding:5px 10px}
+body.m .puente{padding:18px;border-radius:18px}
+body.m .pu-t{font-size:14px}
+body.m .fl{opacity:1 !important;transform:none !important;font-size:12.5px;padding:11px 12px;border-radius:13px}
+
+/* 4 que si / que no */
+body.m .sbox{padding:20px 20px 24px;border-radius:17px}
+body.m .sbox h3{font-size:18px !important;margin-bottom:4px}
+body.m .sbox .sub{font-size:13px;margin-bottom:13px}
+body.m .sbox li{font-size:14.5px;padding:6px 0 6px 22px;line-height:1.4}
+body.m .sbox.pos li::before{top:14px;width:7px;height:7px}
+body.m .sbox.neg li::before{top:16px;width:10px}
+body.m .sino-foot{margin:22px 0 0;font-size:15px}
+
+/* 11 comparativo y 12 licencias: tablas deslizables */
+/* Las dos tablas caben en la pantalla: columnas angostas, letra chica. */
+body.m .mtx,body.m .lic{width:100%;margin-top:14px;table-layout:fixed}
+body.m .mtx{font-size:11.5px}
+body.m .mtx th,body.m .mtx td{padding:6px 2px;line-height:1.3}
+body.m .mtx th:first-child,body.m .mtx td:first-child{width:36%;padding-right:6px}
+body.m .mtx thead th{font-size:11.5px;padding-bottom:6px}
+body.m .mtx thead th.q{border-radius:10px 10px 0 0;padding-top:8px}
+body.m .mtx tr.last td.q{border-radius:0 0 10px 10px;padding-bottom:8px}
+body.m .mtx thead th small{font-size:8.5px;margin-top:1px}
+body.m .mtx td b{font-size:10.5px}
+body.m .mtx td{font-size:10.5px}
+body.m .mtx td:first-child{font-size:11.5px}
+body.m .ok,body.m .lic .yes{width:15px;height:15px}
+body.m .ok::after,body.m .lic .yes::after{left:5px;top:3px;width:4.2px;height:7.4px;border-width:0 2px 2px 0}
+body.m .no,body.m .lic .nope{width:12px}
+body.m .lic{font-size:11.5px}
+body.m .lic th,body.m .lic td{padding:6px 3px;line-height:1.3}
+body.m .lic th:first-child,body.m .lic td:first-child{width:31%;padding-right:6px}
+body.m .lic thead th{font-size:12.5px;padding-bottom:8px}
+body.m .lic thead th.prem{border-radius:10px 10px 0 0;padding-top:8px}
+body.m .lic tr.price td{font-size:14px}
+body.m .lic tr.price td:first-child{font-size:11.5px}
+body.m .lic tr.last td{font-size:9.5px}
+
+/* Ahorro del primer ano: nombre, total y ahorro en un renglon, la barra abajo */
+body.m .save{margin-top:22px}
+body.m .save-h,body.m .sv{grid-template-columns:minmax(0,1fr) 92px 92px;column-gap:8px}
+body.m .save-h{font-size:10.5px;margin-bottom:6px}
+body.m .save-h span:nth-child(1){display:none}
+body.m .save-h span:nth-child(2){grid-column:1}
+body.m .sv{height:auto;row-gap:5px;padding:7px 0;border-top:1px solid var(--line)}
+body.m .sv .nm{grid-row:1;grid-column:1;font-size:13px}
+body.m .sv .tt{grid-row:1;grid-column:2;font-size:13px}
+body.m .sv .dl{grid-row:1;grid-column:3;font-size:14px}
+body.m .sv.q .dl{font-size:13px}
+body.m .sv .tk{grid-row:2;grid-column:1/-1;height:8px}
+body.m .save-lg{padding-left:0;gap:14px;flex-wrap:wrap;font-size:11.5px;margin-top:10px}
+body.m .mtx-foot,body.m .peso-foot,body.m .three-foot{font-size:13.5px}
+
+/* 10 tres diferenciadores: fichas compactas, icono a la izquierda */
+body.m .three{gap:10px;margin-top:20px}
+body.m .tcard{flex-direction:row;align-items:center;gap:16px;padding:14px 16px;border-radius:16px;text-align:left}
+body.m .ic3{flex:none;width:58px;height:58px;border-radius:16px}
+body.m .ic3 svg{width:34px;height:34px}
+body.m .tcard h3{margin:0;font-size:15px !important;line-height:1.25}
+body.m .tcard .pill{top:50%;right:14px;transform:translateY(-50%);font-size:10.5px;padding:3px 9px}
+body.m .tcard.new h3{padding-right:62px}
+body.m .incl{display:block}
+body.m .incl .chips span{font-size:12px}
+body.m .incl .t{font-size:14px}
+
+/* 13 un peso al dia: las tres fichas lado a lado, compactas */
+body.m .peso{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px;margin-top:20px}
+body.m .pcard{padding:14px 6px 12px;border-radius:14px}
+body.m .pcard .nm{font-size:12px;margin-bottom:4px}
+body.m .pcard .big{font-size:27px}
+body.m .pcard .u{font-size:10.5px;margin-top:6px;line-height:1.3}
+body.m .pcard .sub{font-size:9.5px;margin-top:8px;padding-top:8px;line-height:1.3}
+body.m .peso-foot{margin:20px 0 0}
+
+/* 14 contratacion: cada etapa con lo que hace QEB y lo que aporta el
+   cliente debajo, y una linea que las une de arriba abajo. */
+body.m .lanes{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;gap:0 8px;margin:20px 0 0;position:relative}
+body.m .lanes > div:first-child,body.m .lane-lbl{display:none}
+body.m .ph{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:10px 14px;font-size:15px;border-radius:12px;margin-top:14px}
+body.m .ph:nth-child(2){margin-top:0}
+body.m .ph{align-items:center}
+body.m .ph b{flex:none;display:grid;place-items:center;width:22px;height:22px;margin:0;border-radius:50%;
+  border:1px solid currentColor;font-size:11px;line-height:1}
+body.m .ph small{margin:0 0 0 auto;font-size:11px;text-align:right}
+body.m .ph::after{display:none}
+body.m .lanes > :nth-child(2){grid-row:1}
+body.m .lanes > :nth-child(8){grid-row:2;grid-column:1}
+body.m .lanes > :nth-child(14){grid-row:2;grid-column:2}
+body.m .lanes > :nth-child(3){grid-row:3}
+body.m .lanes > :nth-child(9){grid-row:4;grid-column:1}
+body.m .lanes > :nth-child(15){grid-row:4;grid-column:2}
+body.m .lanes > :nth-child(4){grid-row:5}
+body.m .lanes > :nth-child(10){grid-row:6;grid-column:1}
+body.m .lanes > :nth-child(16){grid-row:6;grid-column:2}
+body.m .lanes > :nth-child(5){grid-row:7}
+body.m .lanes > :nth-child(11){grid-row:8;grid-column:1}
+body.m .lanes > :nth-child(17){grid-row:8;grid-column:2}
+body.m .lanes > :nth-child(6){grid-row:9}
+body.m .lanes > :nth-child(12){grid-row:10;grid-column:1}
+body.m .lanes > :nth-child(18){grid-row:10;grid-column:2}
+body.m .cell{position:relative;border-top:0;padding:8px 4px 0 10px;margin-left:34px}
+/* La linea del proceso corre por debajo de los numeros, entre etapa y etapa */
+body.m .cell.q::after{content:"";position:absolute;left:-10px;top:0;bottom:-14px;width:2px;
+  background:rgba(185,166,255,.35)}
+body.m .lanes > :nth-child(12)::after{bottom:0;background:linear-gradient(rgba(185,166,255,.35),transparent)}
+body.m .cell.c{margin-left:0}
+body.m .cell::before{display:block;margin-bottom:5px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase}
+body.m .cell.q::before{content:"QEB hace";color:var(--lilac)}
+body.m .cell.c::before{content:"Cliente aporta";color:var(--amber)}
+body.m .cell ul{margin:0}
+body.m .cell li{font-size:12.5px;margin-bottom:5px;padding-left:12px}
+body.m .cell li::before{top:7px;width:5px;height:5px}
+body.m #sEnd{padding:20px}
+body.m .cta{padding:34px 22px;border-radius:24px;min-height:62vh}
+body.m .onda-cta{right:-400px;top:auto;bottom:-40px;transform:none;width:560px;height:230px;opacity:.5}
+body.m #sEnd .logo-big{height:46px;margin-bottom:26px}
+body.m #sEnd h1{font-size:32px}
+body.m #sEnd h1 br{display:none}
+body.m #sEnd .lead{font-size:16px;margin-top:16px}
+body.m #sEnd .sign{margin-top:26px;font-size:13px}
 </style>
 </head>
 <body>
+<div id="mswitch" role="group" aria-label="Modo de visualización">
+  <button data-m="pc" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/></svg>PC</button>
+  <button data-m="movil" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Móvil</button>
+</div>
+<button class="lado" id="ladoIzq" type="button" aria-label="Lámina anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+<button class="lado" id="ladoDer" type="button" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
 <div id="viewport">
 <main id="stage" aria-live="polite">
 <div id="ticks" aria-hidden="true"></div>
@@ -837,7 +1217,8 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
       <h2>Una semana cualquiera.</h2>
       <p class="lead">La publicidad exterior se vende r&aacute;pido y se opera en la calle. Pero detr&aacute;s, casi siempre, hay hojas de c&aacute;lculo, correos y la memoria de alguien.</p>
       <div class="cont">
-        <div class="cont-n"><span class="num" id="semN">01</span><span class="num tot">/ 06</span>
+        <div class="cont-n"><span class="num" id="semN">01</span><span class="num tot">/ 07</span>
+          <span class="sem-nav"><button id="semPrev" type="button" aria-label="Tarjeta anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button id="semNext" type="button" aria-label="Tarjeta siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></span>
           <button id="semReplay" type="button" aria-label="Volver a la primera">&uarr; A la 1</button>
         </div>
         <span class="barra"><i id="semBar"></i></span>
@@ -937,6 +1318,21 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
             <div class="res">
               <span class="bart">QEB Inteligencia</span>
               <span class="sol"><b>Ocupación estratégica</b><i>&rarr;</i></span>
+            </div>
+          </div>
+        </article>
+      </li>
+      <li class="carta" style="--k:6">
+        <article>
+          <div class="oscuro">
+            <div class="quien"><span class="icirc sm"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M12 13.5v2.5l1.8 1"/></svg></span><p>Un mes después<br><span>Dirección</span></p></div>
+            <h3>&ldquo;¿Cómo vamos de ocupación?&rdquo;</h3>
+          </div>
+          <div class="claro">
+            <p class="hist">La respuesta tarda casi 30 días en llegar, cuando por fin cuadra el reporte. Para entonces ya es tarde para accionar.</p>
+            <div class="res">
+              <span class="bart">QEB Inteligencia</span>
+              <span class="sol"><b>Ocupación al momento</b><i>&rarr;</i></span>
             </div>
           </div>
         </article>
@@ -1056,9 +1452,9 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
     </nav>
     <div class="app-main">
     <div class="pane on" data-p="0">
-      <div class="pane-h"><h3>Dashboard</h3><p>Cuánto inventario tienes, cómo está repartido y qué tanto ya se vendió, al momento.</p><ul class="pane-chips"><li>Por periodo de venta</li><li>Por mueble, plaza y NSE</li><li>Avance de posteo</li></ul></div>
+      <div class="pane-h"><h3>Dashboard</h3><p>Cuánto inventario tienes, cómo está repartido y qué tanto ya se vendió, al momento.</p><ul class="pane-chips"><li>Por periodo de venta</li><li>Por mueble, plaza y NSE</li><li>Avance de facturación</li></ul></div>
       <figure class="marco"><div class="marco-h"><i></i><i></i><i></i><span>QEB &middot; Dashboard / Resumen de inventario</span></div>
-        <div class="marco-b"><div class="sk-kpi"><div><i class="t"></i><b>Total</b><em>12,480</em></div><div><i class="a"></i><b>Disponible</b><em>2,640</em><u>21.2%</u></div><div><i class="w"></i><b>Reservado</b><em>95</em><u>0.8%</u></div><div><i class="v"></i><b>Vendido</b><em>9,512</em><u>76.2%</u></div><div><i class="b"></i><b>Bloqueado</b><em>233</em><u>1.9%</u></div></div><div class="sk-split2"><div class="sk-lado"><p class="sk-t">Estado de post a SAP</p><div class="sk-sap"><div class="s1"><b>68</b><span>Pendiente por postear</span><em>$3.4 M</em></div><div class="s2"><b>391</b><span>Posteadas a SAP</span><em>$312 M</em></div></div><div class="sk-prog"><i style="width:85%"></i></div><p class="sk-sm">Avance de posteo 85%</p></div><div class="sk-lado"><p class="sk-t">Por mueble</p><ul class="sk-bars"><li><span>Parabús</span><i><b style="width:100.0%"></b></i><em>80.0%</em></li><li><span>Columna</span><i><b style="width:7.6%"></b></i><em>6.1%</em></li><li><span>Rompevientos</span><i><b style="width:5.2%"></b></i><em>4.2%</em></li><li><span>Kiosko</span><i><b style="width:3.1%"></b></i><em>2.5%</em></li><li><span>Vidrio interior</span><i><b style="width:2.5%"></b></i><em>2.0%</em></li><li><span>Mupi</span><i><b style="width:1.8%"></b></i><em>1.4%</em></li></ul></div></div></div></figure>
+        <div class="marco-b"><div class="sk-kpi"><div><i class="t"></i><b>Total</b><em>12,480</em></div><div><i class="a"></i><b>Disponible</b><em>2,640</em><u>21.2%</u></div><div><i class="w"></i><b>Reservado</b><em>95</em><u>0.8%</u></div><div><i class="v"></i><b>Vendido</b><em>9,512</em><u>76.2%</u></div><div><i class="b"></i><b>Bloqueado</b><em>233</em><u>1.9%</u></div></div><div class="sk-split2"><div class="sk-lado"><p class="sk-t">Estado de facturación</p><div class="sk-sap"><div class="s1"><b>68</b><span>Pendiente de facturar</span><em>$3.4 M</em></div><div class="s2"><b>391</b><span>Facturado</span><em>$312 M</em></div></div><div class="sk-prog"><i style="width:85%"></i></div><p class="sk-sm">Avance de facturación 85%</p></div><div class="sk-lado"><p class="sk-t">Por mueble</p><ul class="sk-bars"><li><span>Parabús</span><i><b style="width:100.0%"></b></i><em>80.0%</em></li><li><span>Columna</span><i><b style="width:7.6%"></b></i><em>6.1%</em></li><li><span>Rompevientos</span><i><b style="width:5.2%"></b></i><em>4.2%</em></li><li><span>Kiosko</span><i><b style="width:3.1%"></b></i><em>2.5%</em></li><li><span>Vidrio interior</span><i><b style="width:2.5%"></b></i><em>2.0%</em></li><li><span>Mupi</span><i><b style="width:1.8%"></b></i><em>1.4%</em></li></ul></div></div></div></figure>
       <p class="marco-pie">Ilustraci&oacute;n con datos de ejemplo</p>
     </div>
     <div class="pane" data-p="1">
@@ -1082,7 +1478,7 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
     <div class="pane" data-p="4">
       <div class="pane-h"><h3>Propuestas</h3><p>Se arman con el inventario que de verdad está libre: en lista, en mapa y por cercanía a puntos de interés.</p><ul class="pane-chips"><li>Disponibilidad en tiempo real</li><li>Mapa, POI y capas compartibles</li><li>Reserva en firme</li></ul></div>
       <figure class="marco"><div class="marco-h"><i></i><i></i><i></i><span>QEB &middot; Propuestas / Buscar inventario · Parabús · Monterrey</span></div>
-        <div class="marco-b"><div class="bu-top"><div class="bu-c"><span><i class="f"></i>Flujo</span><b>0 / 12</b><div class="sk-prog"><i style="width:0"></i></div><u>12 restantes</u></div><div class="bu-d"><span>Distribución</span><b>50</b><u>50 / 50</u></div><div class="bu-c"><span><i class="c"></i>Contraflujo</span><b>0 / 12</b><div class="sk-prog"><i style="width:0"></i></div><u>12 restantes</u></div><div class="bu-s"><b>0</b><span>seleccionados</span></div></div><div class="sk-tabs"><span class="on">Buscar disponibles</span><span class="">Mis reservados</span><span class="">Historial<i>18</i></span><span class="">Capas</span></div><div class="sk-filtros"><span class="az">Todos</span><span>Flujo</span><span>Contraflujo</span><span class="sep"></span><span>Completos</span><span>Únicos</span><span>Isla</span><span>Agrupar</span><span>Subir CSV</span><span class="sep"></span><span class="tg">Disponibilidad multi-periodo</span><span class="res">248 resultados</span></div><div class="bu-split"><div class="bu-lista"><div class="bu-h"><span>Código</span><span>Cara</span><span>Sentido</span><span>NSE</span><span>Ubicación</span></div><div class="bu-r"><span class="k">Parabus042A</span><span class="ca f">Flujo</span><span>N–S</span><span>ABC+</span><span class="u">Av. Central · Esq. Hidalgo</span></div><div class="bu-r"><span class="k">Parabus042B</span><span class="ca c">Contraflujo</span><span>S–N</span><span>ABC+</span><span class="u">Av. Central · Esq. Hidalgo</span></div><div class="bu-r"><span class="k">Parabus088A</span><span class="ca f">Flujo</span><span>N–S</span><span>ABC+</span><span class="u">Blvd. Norte · Glorieta Juárez</span></div><div class="bu-r"><span class="k">Parabus114A</span><span class="ca f">Flujo</span><span>O–P</span><span>ABC+</span><span class="u">Av. del Parque · Fte. Universidad</span></div><div class="bu-r"><span class="k">Parabus114B</span><span class="ca c">Contraflujo</span><span>P–O</span><span>ABC+</span><span class="u">Av. del Parque · Fte. Universidad</span></div><div class="bu-r"><span class="k">Parabus126A</span><span class="ca f">Flujo</span><span>P–O</span><span>ABC+</span><span class="u">Calz. Independencia · Mercado</span></div></div><div class="bu-geo"><div class="bu-poi"><span class="t">Filtros de ubicación</span><div class="bu-tabs"><span class="on">POI</span><span>Dirección</span><span>KML</span></div><div class="bu-busq"><em>Tiendas de conveniencia</em><b>Radio 300 m</b></div></div><div class="bu-mapa"><span class="mp-poi" style="left:31%;top:34%"></span><span class="mp-poi" style="left:58%;top:58%"></span><span class="mp-poi" style="left:76%;top:30%"></span><i class="mp-pin fu" style="left:90.0%;top:55.2%"></i><i class="mp-pin fu" style="left:23.4%;top:9.5%"></i><i class="mp-pin en" style="left:63.3%;top:65.2%"></i><i class="mp-pin fu" style="left:57.4%;top:67.8%"></i><i class="mp-pin en" style="left:76.9%;top:31.4%"></i><i class="mp-pin fu" style="left:45.9%;top:68.9%"></i><i class="mp-pin fu" style="left:31.6%;top:11.3%"></i><i class="mp-pin en" style="left:71.3%;top:25.2%"></i><i class="mp-pin en" style="left:49.2%;top:62.7%"></i><i class="mp-pin en" style="left:40.8%;top:33.2%"></i><i class="mp-pin en" style="left:23.1%;top:37.9%"></i><i class="mp-pin en" style="left:86.7%;top:32.0%"></i><i class="mp-pin en" style="left:46.6%;top:58.1%"></i><i class="mp-pin en" style="left:63.6%;top:59.4%"></i><i class="mp-pin en" style="left:68.1%;top:28.8%"></i><i class="mp-pin fu" style="left:69.8%;top:33.3%"></i><i class="mp-pin fu" style="left:27.0%;top:60.7%"></i><i class="mp-pin en" style="left:40.4%;top:35.6%"></i><i class="mp-pin en" style="left:78.5%;top:31.4%"></i><i class="mp-pin en" style="left:19.9%;top:34.9%"></i><i class="mp-pin fu" style="left:44.7%;top:81.9%"></i><i class="mp-pin fu" style="left:44.9%;top:78.8%"></i><i class="mp-pin fu" style="left:26.6%;top:59.4%"></i><i class="mp-pin fu" style="left:32.5%;top:10.8%"></i><i class="mp-pin en" style="left:23.9%;top:27.5%"></i><i class="mp-pin en" style="left:23.0%;top:33.2%"></i><i class="mp-pin en" style="left:83.5%;top:25.8%"></i><i class="mp-pin en" style="left:85.9%;top:26.7%"></i><i class="mp-pin fu" style="left:93.0%;top:91.5%"></i><i class="mp-pin en" style="left:63.8%;top:56.2%"></i><i class="mp-pin fu" style="left:51.3%;top:37.6%"></i><i class="mp-pin en" style="left:63.3%;top:51.8%"></i><i class="mp-pin fu" style="left:69.4%;top:19.2%"></i><i class="mp-pin en" style="left:35.7%;top:32.2%"></i><i class="mp-pin fu" style="left:39.2%;top:85.9%"></i><i class="mp-pin en" style="left:57.0%;top:62.7%"></i><i class="mp-pin fu" style="left:29.0%;top:71.7%"></i><div class="bu-ley"><span><i class="en"></i>En rango <b>41</b></span><span><i class="fu"></i>Fuera <b>207</b></span></div></div></div><div class="bu-pie"><span>248 inventarios · <b>41</b> dentro del radio · 207 fuera</span><span class="bu-btn">Reservar</span></div></div></figure>
+        <div class="marco-b"><div class="bu-top"><div class="bu-c"><span><i class="f"></i>Flujo</span><b>0 / 12</b><div class="sk-prog"><i style="width:0"></i></div><u>12 restantes</u></div><div class="bu-d"><span>Distribución</span><b>50</b><u>50 / 50</u></div><div class="bu-c"><span><i class="c"></i>Contraflujo</span><b>0 / 12</b><div class="sk-prog"><i style="width:0"></i></div><u>12 restantes</u></div><div class="bu-s"><b>0</b><span>seleccionados</span></div></div><div class="sk-tabs"><span class="on">Buscar disponibles</span><span class="">Mis reservados</span><span class="">Historial<i>18</i></span><span class="">Capas</span></div><div class="sk-filtros"><span class="az">Todos</span><span>Flujo</span><span>Contraflujo</span><span class="sep"></span><span>Completos</span><span>Únicos</span><span>Agrupar</span><span>Subir CSV</span><span class="sep"></span><span class="tg">Disponibilidad multi-periodo</span><span class="res">248 resultados</span></div><div class="bu-split"><div class="bu-lista"><div class="bu-h"><span>Código</span><span>Cara</span><span>Sentido</span><span>NSE</span><span>Ubicación</span></div><div class="bu-r"><span class="k">Parabus042A</span><span class="ca f">Flujo</span><span>N–S</span><span>ABC+</span><span class="u">Av. Central · Esq. Hidalgo</span></div><div class="bu-r"><span class="k">Parabus042B</span><span class="ca c">Contraflujo</span><span>S–N</span><span>ABC+</span><span class="u">Av. Central · Esq. Hidalgo</span></div><div class="bu-r"><span class="k">Parabus088A</span><span class="ca f">Flujo</span><span>N–S</span><span>ABC+</span><span class="u">Blvd. Norte · Glorieta Juárez</span></div><div class="bu-r"><span class="k">Parabus114A</span><span class="ca f">Flujo</span><span>O–P</span><span>ABC+</span><span class="u">Av. del Parque · Fte. Universidad</span></div><div class="bu-r"><span class="k">Parabus114B</span><span class="ca c">Contraflujo</span><span>P–O</span><span>ABC+</span><span class="u">Av. del Parque · Fte. Universidad</span></div><div class="bu-r"><span class="k">Parabus126A</span><span class="ca f">Flujo</span><span>P–O</span><span>ABC+</span><span class="u">Calz. Independencia · Mercado</span></div></div><div class="bu-geo"><div class="bu-poi"><span class="t">Filtros de ubicación</span><div class="bu-tabs"><span class="on">POI</span><span>Dirección</span><span>KML</span></div><div class="bu-busq"><em>Tiendas de conveniencia</em><b>Radio 300 m</b></div></div><div class="bu-mapa"><span class="mp-poi" style="left:31%;top:34%"></span><span class="mp-poi" style="left:58%;top:58%"></span><span class="mp-poi" style="left:76%;top:30%"></span><i class="mp-pin fu" style="left:90.0%;top:55.2%"></i><i class="mp-pin fu" style="left:23.4%;top:9.5%"></i><i class="mp-pin en" style="left:63.3%;top:65.2%"></i><i class="mp-pin fu" style="left:57.4%;top:67.8%"></i><i class="mp-pin en" style="left:76.9%;top:31.4%"></i><i class="mp-pin fu" style="left:45.9%;top:68.9%"></i><i class="mp-pin fu" style="left:31.6%;top:11.3%"></i><i class="mp-pin en" style="left:71.3%;top:25.2%"></i><i class="mp-pin en" style="left:49.2%;top:62.7%"></i><i class="mp-pin en" style="left:40.8%;top:33.2%"></i><i class="mp-pin en" style="left:23.1%;top:37.9%"></i><i class="mp-pin en" style="left:86.7%;top:32.0%"></i><i class="mp-pin en" style="left:46.6%;top:58.1%"></i><i class="mp-pin en" style="left:63.6%;top:59.4%"></i><i class="mp-pin en" style="left:68.1%;top:28.8%"></i><i class="mp-pin fu" style="left:69.8%;top:33.3%"></i><i class="mp-pin fu" style="left:27.0%;top:60.7%"></i><i class="mp-pin en" style="left:40.4%;top:35.6%"></i><i class="mp-pin en" style="left:78.5%;top:31.4%"></i><i class="mp-pin en" style="left:19.9%;top:34.9%"></i><i class="mp-pin fu" style="left:44.7%;top:81.9%"></i><i class="mp-pin fu" style="left:44.9%;top:78.8%"></i><i class="mp-pin fu" style="left:26.6%;top:59.4%"></i><i class="mp-pin fu" style="left:32.5%;top:10.8%"></i><i class="mp-pin en" style="left:23.9%;top:27.5%"></i><i class="mp-pin en" style="left:23.0%;top:33.2%"></i><i class="mp-pin en" style="left:83.5%;top:25.8%"></i><i class="mp-pin en" style="left:85.9%;top:26.7%"></i><i class="mp-pin fu" style="left:93.0%;top:91.5%"></i><i class="mp-pin en" style="left:63.8%;top:56.2%"></i><i class="mp-pin fu" style="left:51.3%;top:37.6%"></i><i class="mp-pin en" style="left:63.3%;top:51.8%"></i><i class="mp-pin fu" style="left:69.4%;top:19.2%"></i><i class="mp-pin en" style="left:35.7%;top:32.2%"></i><i class="mp-pin fu" style="left:39.2%;top:85.9%"></i><i class="mp-pin en" style="left:57.0%;top:62.7%"></i><i class="mp-pin fu" style="left:29.0%;top:71.7%"></i><div class="bu-ley"><span><i class="en"></i>En rango <b>41</b></span><span><i class="fu"></i>Fuera <b>207</b></span></div></div></div><div class="bu-pie"><span>248 inventarios · <b>41</b> dentro del radio · 207 fuera</span><span class="bu-btn">Reservar</span></div></div></figure>
       <p class="marco-pie">Ilustraci&oacute;n con datos de ejemplo</p>
     </div>
     <div class="pane" data-p="5">
@@ -1092,9 +1488,9 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
       <p class="marco-pie">Ilustraci&oacute;n con datos de ejemplo</p>
     </div>
     <div class="pane" data-p="6">
-      <div class="pane-h"><h3>Inventarios</h3><p>Cada cara con su código, su plaza y su estado. Lo que se aparta aquí, se aparta para todos.</p><ul class="pane-chips"><li>Flujo y contraflujo</li><li>Cortesías y reservas</li><li>Carga y descarga por CSV</li></ul></div>
-      <figure class="marco"><div class="marco-h"><i></i><i></i><i></i><span>QEB &middot; Inventarios / Buscar inventario</span></div>
-        <div class="marco-b"><div class="sk-ubi"><b>Columna · Zona Centro</b><div class="sk-cort"><div class="d"><span>Distribución</span><b>50</b><u>50 / 50</u></div><div class="c"><span><i></i>Cortesía flujo</span><b>0 / 6</b><div class="sk-prog"><i style="width:0"></i></div><u>6 restantes</u></div><div class="c"><span><i></i>Cortesía contraflujo</span><b>0 / 5</b><div class="sk-prog"><i style="width:0"></i></div><u>5 restantes</u></div><div class="s"><b>0</b><span>seleccionados</span></div></div></div><div class="sk-tabs"><span class="on">Buscar disponibles</span><span class="">Mis reservados</span></div><div class="sk-filtros"><span class="az">Todos</span><span>Flujo</span><span>Contraflujo</span><span class="sep"></span><span>Completos</span><span>Únicos</span><span>Isla</span><span>Mundial</span><span>Chico</span><span>Agrupar</span><span>Subir CSV</span></div><ul class="sk-rows"><li><span class="c1">Columna033A</span><span class="c2">Zona Centro</span><span class="c3">Flujo · 1.21 × 1.77 m</span><span class="pill p-ok">Libre</span></li><li><span class="c1">Columna033B</span><span class="c2">Zona Centro</span><span class="c3">Contraflujo</span><span class="pill p-ok">Libre</span></li><li><span class="c1">Columna047A</span><span class="c2">Zona Centro</span><span class="c3">Flujo</span><span class="pill p-esp">Reservado</span></li></ul></div></figure>
+      <div class="pane-h"><h3>Inventarios</h3><p>Cada cara con su código, su plaza y su estado. Lo que se aparta aquí, se aparta para todos.</p><ul class="pane-chips"><li>Historial de campañas por cara</li><li>Bloqueo y ocultos</li><li>Carga masiva por CSV</li></ul></div>
+      <figure class="marco"><div class="marco-h"><i></i><i></i><i></i><span>QEB &middot; Inventarios</span></div>
+        <div class="marco-b"><div class="iv-top"><div class="iv-k"><span>Total inventarios</span><b class="num">12,480</b><u>Todos</u></div><div class="iv-k nd"><span>No disponibles</span><b class="num">26 <em>ocultos</em></b><div class="sk-prog"><i style="width:.2%"></i></div><u>Activos: 12,454</u></div></div><div class="iv-tool"><span class="q">Buscar código, ubicación, municipio…</span><span>Filtros</span><span class="on">Tabla</span><span>Descargar CSV</span><span>Análisis ▾</span><span>Bloqueo ▾</span><span class="cm">Carga masiva</span><span class="nv">+ Nuevo inventario</span></div><div class="iv-split"><div class="iv-tabla"><div class="iv-r iv-hd"><span>Código</span><span>Mueble</span><span class="u">Ubicación</span><span>Plaza</span><span>Cara</span><span>Medidas</span><span>Actividad</span><span>Estatus</span></div><div class="iv-r"><span class="k">Parabus042A</span><span>Parabús</span><span class="u">Av. Central · Esq. Hidalgo</span><span>Monterrey</span><span>Flujo</span><span class="num">1.21×1.77 m</span><span class="iv-p disp">Disponible</span><span class="iv-p act">Activo</span></div><div class="iv-r sel"><span class="k">Parabus042B</span><span>Parabús</span><span class="u">Av. Central · Esq. Hidalgo</span><span>Monterrey</span><span>Contraflujo</span><span class="num">1.21×1.77 m</span><span class="iv-p ocu">Ocupado</span><span class="iv-p act">Activo</span></div><div class="iv-r"><span class="k">Parabus088A</span><span>Parabús</span><span class="u">Blvd. Norte · Glorieta Juárez</span><span>Monterrey</span><span>Flujo</span><span class="num">1.21×1.77 m</span><span class="iv-p disp">Disponible</span><span class="iv-p act">Activo</span></div><div class="iv-r"><span class="k">Parabus114A</span><span>Parabús</span><span class="u">Av. del Parque · Fte. Universidad</span><span>Monterrey</span><span>Flujo</span><span class="num">1.21×1.77 m</span><span class="iv-p ocu">Ocupado</span><span class="iv-p act">Activo</span></div><div class="iv-r off"><span class="k">Parabus114B</span><span>Parabús</span><span class="u">Av. del Parque · Fte. Universidad</span><span>Monterrey</span><span>Contraflujo</span><span class="num">1.21×1.77 m</span><span class="iv-p disp">Disponible</span><span class="iv-p blo">Bloqueado</span></div><div class="iv-r"><span class="k">Parabus126A</span><span>Parabús</span><span class="u">Calz. Independencia · Mercado</span><span>Monterrey</span><span>Flujo</span><span class="num">1.21×1.77 m</span><span class="iv-p disp">Disponible</span><span class="iv-p act">Activo</span></div></div><div class="iv-hist"><div class="iv-hh"><b>Historial de la cara</b><span>Parabus042B · Contraflujo</span></div><div class="iv-tabs"><span class="on">Campañas</span><span>Acciones</span></div><div class="iv-c"><div class="h"><b>#104218</b><span class="iv-t v">Vendido</span></div><p>Hidratación Verano</p><em>09-nov — 22-nov</em></div><div class="iv-c"><div class="h"><b>#103960</b><span class="iv-t a">Con arte</span></div><p>Lanzamiento Occidente</p><em>26-oct — 08-nov</em></div><div class="iv-c"><div class="h"><b>#103802</b><span class="iv-t v">Vendido</span></div><p>Cobertura anual</p><em>12-oct — 25-oct</em></div></div></div></div></figure>
       <p class="marco-pie">Ilustraci&oacute;n con datos de ejemplo</p>
     </div>
     <div class="pane" data-p="7">
@@ -1263,6 +1659,7 @@ h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
     </tbody>
   </table>
   <p class="foot">Montos en pesos mexicanos, sin IVA. Contratación mínima de 12 meses con renovación automática.</p>
+  <p class="aviso">Tarifas y características de referencia, sujetas a cambio. Las condiciones definitivas se establecen en una cotización formal.</p>
 </section>
 
 <!-- 13 UN PESO AL DÍA -->
@@ -1354,6 +1751,8 @@ function go(i){
   document.getElementById("count").textContent = (cur+1)+" / "+slides.length;
   const id = slides[cur].id;
   chrome.classList.toggle("bare", id==="s1" || id==="sEnd");
+  document.getElementById("ladoIzq").classList.toggle("fuera", cur === 0);
+  document.getElementById("ladoDer").classList.toggle("fuera", cur === slides.length - 1);
   history.replaceState(null,"","#"+(cur+1));
   if(typeof semT !== "undefined") clearTimeout(semT);
   if(id==="s1") drawCover();
@@ -1365,7 +1764,38 @@ function go(i){
 }
 document.getElementById("prev").onclick = ()=>go(cur-1);
 document.getElementById("next").onclick = ()=>go(cur+1);
+document.getElementById("ladoIzq").onclick = e=>{ e.stopPropagation(); go(cur-1); };
+document.getElementById("ladoDer").onclick = e=>{ e.stopPropagation(); go(cur+1); };
+
+/* ---------- swipe ----------
+   En PC (pantallas tactiles) un swipe lateral cambia de lamina. En movil el
+   scroll vertical sigue siendo del navegador y el swipe lateral salta a la
+   lamina siguiente o anterior. No se toma el gesto si empieza dentro de algo
+   que ya se desliza de lado (la tira de modulos) o sobre un boton. */
+(function(){
+  let x0 = 0, y0 = 0, t0 = 0, activo = false, enMazo = false;
+  const ignora = el => el.closest && el.closest(".app-nav, .desliza, button, a, input, #mswitch");
+  addEventListener("touchstart", e => {
+    if(e.touches.length !== 1 || ignora(e.target)) { activo = false; return; }
+    activo = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    enMazo = !!(e.target.closest && e.target.closest("#mazo"));
+  }, { passive: true });
+  addEventListener("touchend", e => {
+    if(!activo) return; activo = false;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 900) return;
+    const paso = dx < 0 ? 1 : -1;
+    if(enMazo) { semIr(paso); return; }                 // sobre el mazo, el swipe mueve las tarjetas
+    if(!document.body.classList.contains("m")) { go(cur + paso); return; }
+    // movil: la lamina actual es la que ocupa la parte alta de la pantalla
+    const tops = slides.map(s => s.getBoundingClientRect().top);
+    let i = 0; tops.forEach((y, k) => { if(y <= innerHeight * .35) i = k; });
+    const j = Math.max(0, Math.min(slides.length - 1, i + paso));
+    if(j !== i) slides[j].scrollIntoView({ behavior: "smooth", block: "start" });
+  }, { passive: true });
+})();
 addEventListener("keydown", e=>{
+  if(document.body.classList.contains("m")) return;   // en movil el scroll es del navegador
   if(["ArrowRight","PageDown"].includes(e.key) || e.key===" "){ e.preventDefault(); go(cur+1); }
   else if(["ArrowLeft","PageUp"].includes(e.key)){ e.preventDefault(); go(cur-1); }
   else if(e.key==="Home") go(0);
@@ -1424,6 +1854,7 @@ function rutasConex(){
   const pu  = R(conex.querySelector(".puente"));
   const fl  = [...conex.querySelectorAll(".fl")].map(R);
   if(fl.length < 6) return null;
+  if(document.body.classList.contains("m")) return rutasMovil(izq, der, pu, fl, base);
   const [a0, , a2, , b0] = fl;              // fila 1 y fila 2 de ida, fila de vuelta
   const rl = pu.x + 9, rr = pu.x + pu.w - 9;  // rieles en el relleno del puente
   const e = 16;                                // el trazo va bajo el texto
@@ -1457,6 +1888,28 @@ function rutasConex(){
     M,
   ];
   return { A: suave(A, 14), B: suave(B, 14), M: M, w: base.width, h: base.height };
+}
+
+/* En movil los tres bloques van uno sobre otro y las tarjetas en una columna.
+   La misma idea, en vertical: el cian baja desde Operacion barriendo en zigzag
+   las cuatro tarjetas de ida; el lila sube desde Inteligencia barriendo las dos
+   de vuelta. Se encuentran al centro, entre la ultima de ida y "De QEB
+   Inteligencia a QEB Operacion". */
+function rutasMovil(izq, der, pu, fl, base){
+  const rl = pu.x + 9, rr = pu.x + pu.w - 9, e = 8;
+  const linea = c => c.y + c.h - e;
+  const ida = fl.slice(0, 4), vue = fl.slice(4, 6);
+  const g = conex.querySelectorAll(".pu-g")[1].getBoundingClientRect();
+  const M = [pu.cx, (ida[3].y + ida[3].h + (g.top - base.top)) / 2];
+  const A = [[rl, izq.y + izq.h - 6]];
+  ida.forEach((c, i) => {
+    const [x1, x2] = i % 2 ? [rr, rl] : [rl, rr];
+    A.push([x1, linea(c)], [x2, linea(c)]);
+  });
+  A.push([rl, M[1]], M);
+  const B = [[rr, der.y + 6], [rr, linea(vue[1])], [rl, linea(vue[1])],
+             [rl, linea(vue[0])], [rr, linea(vue[0])], [rr, M[1]], M];
+  return { A: suave(A, 12), B: suave(B, 12), M: M, w: base.width, h: base.height };
 }
 
 /* Mide el diagrama y arma las dos rutas. Se llama JUSTO antes de animar y en
@@ -1608,6 +2061,8 @@ function pintaSemana(){
     c.inert = i !== semI;
   });
   semN.textContent = String(semI + 1).padStart(2, "0");
+  document.getElementById("semPrev").disabled = semI === 0;
+  document.getElementById("semNext").disabled = semI === cartas.length - 1;
   semBar.style.width = ((semI + 1) / cartas.length * 100) + "%";
   semReplay.classList.toggle("on", semI > 0);
 }
@@ -1628,8 +2083,18 @@ function runSemana(){
   pintaSemana();
   programaSemana();
 }
+/* Navegacion a mano: en cuanto la persona mueve el mazo, el avance
+   automatico se detiene para no quitarle la tarjeta que esta leyendo. */
+function semIr(paso){
+  clearTimeout(semT);
+  const j = Math.max(0, Math.min(cartas.length - 1, semI + paso));
+  if(j === semI) return;
+  semI = j; pintaSemana();
+}
 if(mazo){
-  mazo.addEventListener("click", e => { e.stopPropagation(); avanzaSemana(); });
+  mazo.addEventListener("click", e => { e.stopPropagation(); semIr(1); });
+  document.getElementById("semPrev").addEventListener("click", e => { e.stopPropagation(); semIr(-1); });
+  document.getElementById("semNext").addEventListener("click", e => { e.stopPropagation(); semIr(1); });
   semReplay.addEventListener("click", e => { e.stopPropagation(); runSemana(); });
 }
 
@@ -1693,17 +2158,32 @@ function easeInOut(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
 
 /* ---------- lámina 3: el nudo que se desenreda ---------- */
 const AREAS = ["Ventas","Inventarios","Marketing","Operaciones","Directivos","Compras"];
-const W = 1340, yc = 240, N = 460;
+const N = 460, r = 13, HH = [88,74,94,70,90,76];
 const NS = "http://www.w3.org/2000/svg";
 const svgW = document.getElementById("wave"), board = document.getElementById("board");
 const tA = document.getElementById("traceA"), tB = document.getElementById("traceB");
+const anchoNodo = a => a.length*9.6 + 32;
+
+/* Dos trazados del mismo dibujo. En PC el proceso corre a lo ancho; en movil
+   corre hacia abajo para caber en la pantalla del telefono. Todo se calcula a
+   lo largo (x) y a lo ancho del trazo (y); en vertical los puntos se
+   transponen al final, asi la geometria es una sola. */
+const VISTAS = {
+  h: { W:1340, yc:240, X0:148, STEP:196, alto:1, ruido:[300,290], caja:"0 0 1340 430",
+       nudo:[[168,132],[352,350],[580,122],[784,356],[996,136],[1184,344]] },
+  v: { W:820, yc:230, X0:100, STEP:124, alto:.75, ruido:[150,240], caja:"0 0 460 820",
+       nudo:[[108,118],[226,338],[356,112],[474,342],[608,120],[724,336]] },
+};
+let V = VISTAS.h, vertical = false, KNOT, SIG, POS_KNOT, POS_SIG;
+const P = (x, y) => vertical ? [y, x] : [x, y];
+const up = i => i % 2 === 0, px = i => V.X0 + i*V.STEP;
 
 function knotD(){
   const rnd = (s => () => (s = (s*1664525+1013904223) % 4294967296) / 4294967296)(20260127);
   const pts = [], n = 46;
   for(let i=0;i<n;i++){
     const t = i/(n-1);
-    pts.push([ 80 + t*(W-160) + (rnd()-.5)*300, yc + (rnd()-.5)*290 ]);
+    pts.push([ 80 + t*(V.W-160) + (rnd()-.5)*V.ruido[0], V.yc + (rnd()-.5)*V.ruido[1] ]);
   }
   let d = "M"+pts[0][0].toFixed(1)+" "+pts[0][1].toFixed(1);
   for(let i=0;i<pts.length-1;i++){
@@ -1714,9 +2194,8 @@ function knotD(){
   }
   return d;
 }
-const r = 13, X0 = 148, STEP = 196, HH = [88,74,94,70,90,76];
-const up = i => i % 2 === 0, px = i => X0 + i*STEP;
 function sigD(){
+  const yc = V.yc;
   function pulse(x, h, arriba){
     const s = arriba ? -1 : 1, e = arriba ? 0 : 1, v = arriba ? 1 : 0;
     return " H"+(x-r)+" A"+r+" "+r+" 0 0 "+e+" "+x+" "+(yc+s*r)+
@@ -1724,24 +2203,21 @@ function sigD(){
            " V"+(yc+s*r)+" A"+r+" "+r+" 0 0 "+e+" "+(x+3*r)+" "+yc;
   }
   let d = "M26 "+yc;
-  AREAS.forEach((a,i)=> d += pulse(px(i), HH[i], up(i)));
-  return d + " H"+(W-26);
+  AREAS.forEach((a,i)=> d += pulse(px(i), HH[i]*V.alto, up(i)));
+  return d + " H"+(V.W-26);
 }
 function sample(d){
   const p = document.createElementNS(NS,"path");
   p.setAttribute("d", d); svgW.appendChild(p);
   const L = p.getTotalLength(), out = [];
-  for(let i=0;i<N;i++){ const pt = p.getPointAtLength(L*i/(N-1)); out.push([pt.x, pt.y]); }
+  for(let i=0;i<N;i++){ const pt = p.getPointAtLength(L*i/(N-1)); out.push(P(pt.x, pt.y)); }
   svgW.removeChild(p);
   return out;
 }
-const KNOT = sample(knotD()), SIG = sample(sigD());
-const POS_KNOT = [[168,132],[352,350],[580,122],[784,356],[996,136],[1184,344]];
-const POS_SIG  = AREAS.map((a,i)=>[ px(i)+1.5*r, yc + (up(i)?-1:1)*(HH[i]+32) ]);
 
 const gN = document.getElementById("nodos");
 AREAS.forEach(a=>{
-  const w = a.length*9.6 + 32, h = 36;
+  const w = anchoNodo(a), h = 36;
   const g = document.createElementNS(NS,"g"); g.setAttribute("class","nodo");
   const rect = document.createElementNS(NS,"rect");
   rect.setAttribute("x", -w/2); rect.setAttribute("y", -h/2);
@@ -1751,6 +2227,36 @@ AREAS.forEach(a=>{
   g.append(rect, txt); gN.appendChild(g);
 });
 const NODOS = [...gN.children];
+
+/* Los dos hitos se acomodan a la vista: a los lados en PC, arriba y abajo en
+   movil, con el nombre a la derecha del circulo. */
+function ponHitos(){
+  [...svgW.querySelectorAll(".hito")].forEach((g, k) => {
+    const largo = k ? V.W - 44 : 44, [cx, cy] = P(largo, V.yc);
+    const c = g.querySelector("circle"), t = g.querySelector("text");
+    c.setAttribute("cx", cx); c.setAttribute("cy", cy);
+    g.querySelector(".hi").setAttribute("transform", "translate("+(cx-12)+" "+(cy-12)+")");
+    if(vertical){ t.setAttribute("x", cx + 40); t.setAttribute("y", cy + 6); t.setAttribute("text-anchor", "start"); }
+    else {
+      t.setAttribute("x", k ? V.W - 14 : 14); t.setAttribute("y", V.yc + 60);
+      t.setAttribute("text-anchor", k ? "end" : "start");
+    }
+  });
+}
+function ajustaNudo(enVertical){
+  vertical = enVertical;
+  V = vertical ? VISTAS.v : VISTAS.h;
+  svgW.setAttribute("viewBox", V.caja);
+  KNOT = sample(knotD()); SIG = sample(sigD());
+  POS_KNOT = V.nudo.map(([x, y]) => P(x, y));
+  // En vertical la etiqueta queda al lado del pulso: se aparta medio ancho.
+  POS_SIG = AREAS.map((a,i) => {
+    const sep = vertical ? HH[i]*V.alto + 16 + anchoNodo(a)/2 : HH[i] + 32;
+    return P(px(i) + 1.5*r, V.yc + (up(i) ? -1 : 1)*sep);
+  });
+  ponHitos();
+}
+ajustaNudo(false);
 
 function drawMorph(k){
   let d = "";
@@ -1764,7 +2270,7 @@ function drawMorph(k){
   tB.style.opacity = easeInOut(Math.min(1, k*1.25));
   tA.style.opacity = 1 - easeInOut(Math.min(1, k*1.25));
   NODOS.forEach((g,i)=>{
-    const lag = (px(i)/W)*.42;
+    const lag = (px(i)/V.W)*.42;
     const e = easeInOut(Math.min(1, Math.max(0, (k - lag) / (1 - .42))));
     g.setAttribute("transform","translate("+
       (POS_KNOT[i][0] + (POS_SIG[i][0]-POS_KNOT[i][0])*e).toFixed(1)+" "+
@@ -1787,9 +2293,94 @@ function runMorph(){
 }
 document.getElementById("replay").addEventListener("click", e => { e.stopPropagation(); runMorph(); });
 
+
+/* ---------- selector PC / movil ----------
+   Dos modos del mismo documento, no un responsivo: en PC es el escenario fijo
+   de 1600x900 y en movil las mismas laminas una tras otra con scroll. Arranca
+   en el modo que corresponde al ancho de la pantalla y se puede cambiar. */
+(function(){
+  const sw = document.getElementById("mswitch");
+  if(!sw) return;
+  document.documentElement.classList.add("tiene-modos");
+  let envuelto = false, vigia = null;
+
+  /* Las piezas que solo existen a lo ancho (el nudo, la matriz de ocupacion y
+     las dos tablas) se meten en un contenedor que se desliza en horizontal.
+     Se envuelven una sola vez, la primera vez que se entra a movil. */
+  function envolver(){
+    if(envuelto) return;
+    envuelto = true;
+    const anchas = [
+    ];
+    anchas.forEach(([el, nota, tras]) => {
+      if(!el || el.parentElement.classList.contains("desliza")) return;
+      const caja = document.createElement("div");
+      caja.className = "desliza";
+      el.parentNode.insertBefore(caja, el);
+      caja.appendChild(el);
+      const pie = document.createElement("p");
+      pie.className = "nota-desliza";
+      pie.textContent = nota;
+      // La nota va despues del bloque entero cuando se indica, para no quedar
+      // entre el dibujo y lo que lo acompana.
+      const ancla = tras || caja;
+      ancla.parentNode.insertBefore(pie, ancla.nextSibling);
+    });
+  }
+
+  /* En movil todas las laminas estan a la vista, asi que cada animacion
+     arranca cuando su lamina entra en pantalla, no al cambiar de lamina. */
+  function observar(){
+    if(vigia || !("IntersectionObserver" in window)) return;
+    const arranques = {
+      s1: () => drawCover(),
+      s2: () => runSemana(),
+      s3: () => runMorph(),
+      s5: () => runOcupa(),
+      sCon: () => runConex(),
+    };
+    vigia = new IntersectionObserver((entradas) => {
+      entradas.forEach(e => {
+        if(!e.isIntersecting) return;
+        const f = arranques[e.target.id];
+        if(f){ f(); vigia.unobserve(e.target); }
+      });
+    }, { threshold: .25 });
+    Object.keys(arranques).forEach(id => {
+      const el = document.getElementById(id);
+      if(el) vigia.observe(el);
+    });
+  }
+
+  function modo(m, porClic){
+    const movil = m === "movil";
+    ajustaNudo(movil);
+    document.body.classList.toggle("m", movil);
+    document.documentElement.classList.toggle("m", movil);
+    sw.querySelectorAll("button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+    if(movil){
+      envolver();
+      document.querySelectorAll(".slide").forEach(s => s.classList.add("on"));
+      if(mnus.length) abreModulo(0);
+      observar();
+      drawCover();
+    } else {
+      if(vigia){ vigia.disconnect(); vigia = null; }
+      fit();
+      go(cur);                            // vuelve a la lamina en la que iba
+    }
+    if(porClic) window.scrollTo(0, 0);
+  }
+
+  sw.querySelectorAll("button").forEach(b =>
+    b.addEventListener("click", () => modo(b.dataset.m, true)));
+  modo(matchMedia("(max-width: 860px)").matches ? "movil" : "pc");
+})();
+
 /* ---------- arranque ---------- */
 const start = parseInt(location.hash.slice(1),10);
-go(isNaN(start) ? 0 : start-1);
+if(!document.body.classList.contains("m")) go(isNaN(start) ? 0 : start-1);
 })();
 </script>
 </body>
