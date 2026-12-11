@@ -10,9 +10,10 @@ import type { Publicacion } from "../tipos";
  * embebidos, mismos tokens que el reporte de tiempos de operación). No hace
  * llamadas de red.
  *
- * Lleva el monto del incremento de la iguala de QEBI (la tarifa del desarrollo
- * digital queda por definir al acordar el alcance): el enlace
- * es abierto, así que sólo se comparte con el cliente.
+ * Lleva montos: el desarrollo digital ($120,000 de pago único más $12,000 de
+ * ajuste mensual en servicios) y el incremento mensual de la iguala de QEBI
+ * ($13,000), ambos a integrar en el nuevo contrato. El enlace es abierto, así
+ * que sólo se comparte con el cliente.
  */
 export const propuestaInventarioDigital: Publicacion = {
   slug: "inventario-digital",
