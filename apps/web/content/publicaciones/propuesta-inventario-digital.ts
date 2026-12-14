@@ -11,9 +11,10 @@ import type { Publicacion } from "../tipos";
  * llamadas de red.
  *
  * Lleva montos: el desarrollo digital ($120,000 de pago único más $12,000 de
- * ajuste mensual en servicios) y el incremento mensual de la iguala de QEBI
- * ($13,000), ambos a integrar en el nuevo contrato. El enlace es abierto, así
- * que sólo se comparte con el cliente.
+ * iguala adicional mensual), la iguala adicional de QEBI ($24,000 mensuales) y
+ * el paquete de los dos ($25,000 mensuales en total). Las igualas se fijan en
+ * el nuevo contrato y se cobran hasta que cada sistema esté aprobado y en
+ * función. El enlace es abierto, así que sólo se comparte con el cliente.
  */
 export const propuestaInventarioDigital: Publicacion = {
   slug: "inventario-digital",
