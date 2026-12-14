@@ -343,7 +343,7 @@ input[readonly]{color:var(--lila);background:var(--surface)}
 <nav class="toc"><div class="wrap">
   <a href="#hoy">Hoy</a><a href="#flujo">Flujo</a><a href="#reels">Cálculo de reels</a><a href="#reserva">Reserva y reparto</a>
   <a href="#desplazamiento">Vendido y desplazamientos</a><a href="#grupos">Cargas</a><a href="#artes">Gestor de artes</a>
-  <a href="#cierres">Cierres</a><a href="#comercial">Inversión</a><a href="#qebi">QEBI</a><a href="#plan">Plan de trabajo</a><a href="#pasos">Siguientes pasos</a>
+  <a href="#cierres">Cierres</a><a href="#doohmain">Envío a Doohmain</a><a href="#comercial">Inversión</a><a href="#qebi">QEBI</a><a href="#plan">Plan de trabajo</a><a href="#pasos">Siguientes pasos</a>
 </div></nav>
 
 <!-- ================= HOY ================= -->
@@ -368,7 +368,7 @@ input[readonly]{color:var(--lila);background:var(--surface)}
 <!-- ================= FLUJO ================= -->
 <section id="flujo"><div class="wrap">
   <h2>El flujo completo</h2>
-  <p class="section-intro">Lo que se configura en la reserva viaja sin recapturas hasta los cierres.</p>
+  <p class="section-intro">Lo que se configura en la reserva viaja sin recapturas hasta los cierres, y de la orden de montaje a Doohmain.</p>
   <div class="flow">
     <div class="step"><div class="num">1</div><h3>Propuesta</h3><p>Se reservan inventario, slot y frecuencia en el buscador de formatos.</p><div class="state"><span class="tag warn">Reservado</span></div></div>
     <div class="step"><div class="num">2</div><h3>Campaña</h3><p>Al pasar a ventas, la campaña se lleva sus slots y reels.</p><div class="state"><span class="tag ok">Vendido</span></div></div>
@@ -376,6 +376,7 @@ input[readonly]{color:var(--lila);background:var(--surface)}
     <div class="step"><div class="num">4</div><h3>Programación (PROG)</h3><p>Una hoja por campaña con sus artes, su rotación y sus pantallas.</p></div>
     <div class="step"><div class="num">5</div><h3>Orden de montaje</h3><p>Una fila por campaña, y la programación general por pantalla.</p></div>
     <div class="step"><div class="num">6</div><h3>Exportación</h3><p>Un archivo listo, generado por el sistema.</p></div>
+    <div class="step"><div class="num">7</div><h3>Envío a Doohmain</h3><p>La orden de montaje se manda a Doohmain para programar ahí el inventario digital.</p><div class="state"><span class="tag">Integración</span></div></div>
   </div>
 </div></section>
 
@@ -591,6 +592,44 @@ input[readonly]{color:var(--lila);background:var(--surface)}
   </div>
 </div></section>
 
+<!-- ================= DOOHMAIN ================= -->
+
+<section id="doohmain"><div class="wrap">
+  <h2>Envío de la orden de montaje a Doohmain</h2>
+  <p class="section-intro">Como se platicó en juntas anteriores, QEB se conecta con Doohmain para tener un mejor control de las campañas digitales y fijas. La integración entra <b>después de las órdenes de montaje</b>: QEB manda a Doohmain lo que contiene la orden de montaje y, con esa información, ahí se hace la programación del inventario digital.</p>
+
+  <div class="flow">
+    <div class="step"><div class="num">1</div><h3>Orden de montaje</h3><p>Se cierra en QEB con sus campañas, artes, pantallas y horarios.</p><div class="state"><span class="tag ok">En QEB</span></div></div>
+    <div class="step"><div class="num">2</div><h3>Envío</h3><p>QEB manda el contenido de la orden de montaje por la API de Doohmain.</p></div>
+    <div class="step"><div class="num">3</div><h3>Recepción</h3><p>Doohmain recibe cliente, campaña, artes y la programación por pantalla.</p></div>
+    <div class="step"><div class="num">4</div><h3>Programación</h3><p>El inventario digital se programa en Doohmain con lo que llegó de QEB.</p><div class="state"><span class="tag">En Doohmain</span></div></div>
+  </div>
+
+  <div class="table-scroll" style="margin-top:6px"><table>
+    <tr><th>Qué manda QEB</th><th>De dónde sale en QEB</th><th>Cómo lo recibe Doohmain</th></tr>
+    <tr><td><b>Cliente</b></td><td>Cliente de la campaña en la orden de montaje.</td><td>Datos del cliente: nombre, razón social, dirección y categoría.</td></tr>
+    <tr><td><b>Campaña</b></td><td>Nombre, periodo y reels al día de cada campaña.</td><td>Una campaña con su nombre, fechas de inicio y fin, estatus y número de reproducciones. Doohmain devuelve un identificador de la campaña, que QEB guarda para los envíos siguientes.</td></tr>
+    <tr><td><b>Artes</b></td><td>Los archivos asignados en el gestor de artes.</td><td>Carga de cada arte (imagen o video).</td></tr>
+    <tr><td><b>Programación por pantalla</b></td><td>Las pantallas de la campaña, el orden y la rotación de sus artes, el horario y los días.</td><td>Un spot por pantalla (equipo) con la lista de artes, si se reproducen todos en secuencia o uno por vuelta, el horario de inicio y fin y los días de la semana.</td></tr>
+    <tr><td><b>Cambios</b></td><td>Ajustes a una campaña que ya se envió.</td><td>Actualización de la campaña o del cliente con el identificador que Doohmain devolvió.</td></tr>
+  </table></div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Por definir con IMU y Doohmain</h3><ul class="clean">
+      <li>El formato final de la orden de montaje para el envío: qué campos van y cómo se acomodan.</li>
+      <li>La equivalencia entre las pantallas de QEB y los equipos de Doohmain.</li>
+      <li>Cómo se traducen el % del slot y los reels al día a reproducciones por día y por hora en Doohmain.</li>
+      <li>Cómo se mandan las cargas y la rotación de artes: en qué listas y en qué modo de reproducción.</li>
+      <li>Si se envían también cambios, pausas y cancelaciones de campañas ya programadas.</li>
+      <li>El acceso a la API de Doohmain y un ambiente para hacer pruebas del envío.</li>
+    </ul></div>
+    <div class="card"><h3>Qué cambia en el flujo propuesto</h3>
+      <p>La base se mantiene: la reserva, las cargas, el gestor de artes y los cierres siguen como están, porque así es como IMU trabaja hoy. Los ajustes serían, sobre todo, en el formato de la orden de montaje y en la información que QEB manda a Doohmain.</p>
+      <p class="reel-meta" style="margin-top:10px">La API de Doohmain también da estadísticas por campaña y por pantalla, y verificación fotográfica. Consultarlas desde QEB no forma parte de este alcance; se puede evaluar más adelante.</p>
+    </div>
+  </div>
+</div></section>
+
 <!-- ================= COMERCIAL ================= -->
 <section id="comercial"><div class="wrap">
   <h2>Estructura comercial y puntos por confirmar</h2>
@@ -606,6 +645,7 @@ input[readonly]{color:var(--lila);background:var(--surface)}
         <li>Si la toma fotográfica se agrega como campo de la campaña.</li>
         <li>Si la cantidad (1, 2…) por anunciante en la programación actual equivale a spots dentro del loop.</li>
         <li>Si el horario de operación cruza la medianoche, a qué día pertenecen los reels después de las 00:00.</li>
+        <li>El formato de la orden de montaje que se envía a Doohmain y la equivalencia entre pantallas y equipos.</li>
       </ul></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>Condiciones del desarrollo</h3>
@@ -650,7 +690,7 @@ input[readonly]{color:var(--lila);background:var(--surface)}
     <div class="tl"><h3>Activación formal</h3><div class="big">+$24,000</div><p>Incremento mensual en la iguala. Se establece en el nuevo contrato y se empieza a cobrar una vez aprobado y en función.</p></div>
   </div>
   <div class="grid g2" style="margin-top:20px">
-    <div class="tl"><span class="tag">Si se aprueban inventario digital y QEBI</span><h3 style="margin-top:10px">Iguala adicional con descuento</h3><div class="big">+$25,000</div><p>Mensuales en total, en lugar de $36,000 ($12,000 de inventario digital + $24,000 de QEBI): un descuento de $11,000 al mes por aprobar los dos.</p></div>
+    <div class="tl"><span class="tag">Si se aprueban inventario digital y QEBI</span><h3 style="margin-top:10px">Iguala adicional con 30.6% de descuento</h3><div class="big">+$25,000</div><p>Mensuales en total, en lugar de $36,000 ($12,000 de inventario digital + $24,000 de QEBI). Por aprobar los dos se aplica un <b>descuento de 30.6%</b>, que equivale a <b>$11,000 menos al mes</b>.</p></div>
     <div class="card"><h3>Cuándo se cobran las igualas adicionales</h3><p>Las igualas adicionales quedan establecidas en el nuevo contrato, pero se empiezan a cobrar hasta que cada sistema esté aprobado y en función.</p></div>
   </div>
   <div class="grid g2" style="margin-top:16px">
@@ -663,11 +703,11 @@ input[readonly]{color:var(--lila);background:var(--surface)}
 <!-- ================= PLAN DE TRABAJO ================= -->
 <section id="plan"><div class="wrap">
   <h2>Plan de trabajo</h2>
-  <p class="section-intro">El desarrollo se organiza en dos etapas. La primera construye la base de datos del inventario digital y las herramientas de reserva. La segunda, el gestor de artes y los cierres. El cronograma es relativo, en semanas a partir del arranque.</p>
+  <p class="section-intro">El desarrollo se organiza en dos etapas. La primera construye la base de datos del inventario digital y las herramientas de reserva. La segunda, el gestor de artes, los cierres y el envío a Doohmain. El cronograma es relativo, en semanas a partir del arranque.</p>
 
   <div class="grid g2">
     <div class="card"><span class="tag">Etapa 1</span><h3 style="margin-top:10px">Infraestructura y reserva</h3><p>Base de datos del inventario digital, cálculo de reels y disponibilidad, buscador de formatos con reparto multicampaña, herramientas de agrupación, calendario de reels y visualización de lo reservado.</p></div>
-    <div class="card"><span class="tag">Etapa 2</span><h3 style="margin-top:10px">Artes y cierres</h3><p>Gestor de artes con rotación, versiones por duración y validación, orden de montaje, programación general, hojas PROG por campaña y exportación a Excel.</p></div>
+    <div class="card"><span class="tag">Etapa 2</span><h3 style="margin-top:10px">Artes y cierres</h3><p>Gestor de artes con rotación, versiones por duración y validación, orden de montaje, programación general, hojas PROG por campaña, exportación a Excel y envío de la orden de montaje a Doohmain.</p></div>
   </div>
 
   <div class="sim">
@@ -686,6 +726,7 @@ input[readonly]{color:var(--lila);background:var(--surface)}
     <ul class="clean">
       <li>La fecha de arranque una vez aprobado el alcance.</li>
       <li>Cerrar los puntos por confirmar con el cliente.</li>
+      <li>Definir con IMU y Doohmain el formato del envío, y tener acceso a su API para las pruebas.</li>
       <li>Que el inventario tenga completos sus datos de slots y duraciones.</li>
       <li>La disponibilidad del equipo del cliente para revisiones y pruebas en cada etapa.</li>
     </ul>
@@ -1418,7 +1459,8 @@ const PLAN=[
     ['2.5','Hojas PROG por campaña (versionario)',6,7],
     ['2.6','Orden de montaje y programación general',6,7.5],
     ['2.7','Exportación a Excel',7,8],
-    ['2.8','Pruebas integrales y liberación',7.5,8,'mile'],
+    ['2.8','Envío de la orden de montaje a Doohmain',7,8],
+    ['2.9','Pruebas integrales y liberación',7.5,8,'mile'],
   ]},
 ];
 const weeks=8;

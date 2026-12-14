@@ -3,7 +3,8 @@ import type { Publicacion } from "../tipos";
 /**
  * Propuesta de inventario digital programático (slots y reels, desde la
  * reserva hasta el gestor de artes y los cierres) y activación formal de QEBI
- * con la renovación del contrato. Servida como documento HTML autocontenido.
+ * con la renovación del contrato. Incluye el envío de la orden de montaje a
+ * Doohmain para programar ahí el inventario digital. Servida como documento HTML autocontenido.
  *
  * El contenido y los simuladores son los de la propuesta original de Jos; sólo
  * se adaptó la identidad visual al sistema de qeb.mx (tipografías y logo
@@ -12,7 +13,7 @@ import type { Publicacion } from "../tipos";
  *
  * Lleva montos: el desarrollo digital ($120,000 de pago único más $12,000 de
  * iguala adicional mensual), la iguala adicional de QEBI ($24,000 mensuales) y
- * el paquete de los dos ($25,000 mensuales en total). Las igualas se fijan en
+ * el paquete de los dos ($25,000 mensuales en total, 30.6% de descuento). Las igualas se fijan en
  * el nuevo contrato y se cobran hasta que cada sistema esté aprobado y en
  * función. El enlace es abierto, así que sólo se comparte con el cliente.
  */
