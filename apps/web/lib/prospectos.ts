@@ -9,9 +9,9 @@ import { appAdmin, firebaseConfigurado } from "./almacen/firestore";
  * eso vive aquí y no en el documento: el HTML no guarda nada, sólo llama a la
  * API de su sección con la sesión del índice.
  *
- * Los campos siguen los de `apps/crm` (empresa, contacto, cargo, correo,
- * teléfono, notas) para poder pasar estos registros a su pipeline cuando el CRM
- * esté publicado. Firestore: `prospectos_propuestas/{id}`.
+ * El CRM (`/crm`) lee este registro y trae cada prospecto a su pipeline, sin
+ * escribir ni borrar aquí (lib/crm/presentacion.ts). Firestore:
+ * `prospectos_propuestas/{id}`.
  */
 
 export const FORMATOS = [

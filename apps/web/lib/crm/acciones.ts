@@ -1,0 +1,515 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { archivos, db } from "./datos";
+import { anotarSistema, etapas, hayUsuarios, puedeEditar } from "./crm";
+import { COLORES_USUARIO, ETIQUETA_ESTATUS, ahora, fecha, nuevoId } from "./formato";
+import {
+  abrirSesion,
+  cerrarSesion,
+  claveCorrecta,
+  hashearClave,
+  requerirAdmin,
+  requerirUsuario,
+} from "./sesion";
+import type {
+  Actividad,
+  DetallesComerciales,
+  Estatus,
+  Nota,
+  Prospecto,
+  Reunion,
+  TipoActividad,
+  TipoNota,
+  Usuario,
+} from "./tipos";
+
+export type Resultado = { error?: string; ok?: string } | undefined;
+
+const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
+const numero = (f: FormData, campo: string) => {
+  const n = Number(texto(f, campo).replace(/[$,\s]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+const lista = (f: FormData, campo: string) => f.getAll(campo).map(String).filter(Boolean);
+const correoValido = (c: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+
+async function prospectoEditable(id: string) {
+  const usuario = await requerirUsuario();
+  const p = await db().obtener("prospectos", id);
+  if (!p) throw new Error("El prospecto no existe.");
+  if (!puedeEditar(p, usuario)) throw new Error("Sólo el responsable, sus colaboradores o un admin pueden editarlo.");
+  return { usuario, p };
+}
+
+function refrescar(prospectoId?: string) {
+  revalidatePath("/crm", "layout");
+  if (prospectoId) revalidatePath(`/crm/prospectos/${prospectoId}`);
+}
+
+// --- Acceso -------------------------------------------------------------------
+
+export async function entrar(_: Resultado, f: FormData): Promise<Resultado> {
+  const correo = texto(f, "correo").toLowerCase();
+  const [usuario] = await db().donde("usuarios", "correo", correo);
+  if (!usuario || !usuario.activo || !(await claveCorrecta(texto(f, "clave"), usuario.hashClave))) {
+    return { error: "Correo o contraseña incorrectos." };
+  }
+  await abrirSesion(usuario);
+  redirect("/crm");
+}
+
+export async function salir(): Promise<void> {
+  await cerrarSesion();
+  redirect("/crm/entrar");
+}
+
+/** Sólo existe mientras el CRM no tiene usuarios: crea al primer admin. */
+export async function registrarPrimerAdmin(_: Resultado, f: FormData): Promise<Resultado> {
+  if (await hayUsuarios()) return { error: "El CRM ya tiene usuarios. Pide acceso a un administrador." };
+  const nombre = texto(f, "nombre");
+  const correo = texto(f, "correo").toLowerCase();
+  const clave = texto(f, "clave");
+  if (!nombre || !correoValido(correo)) return { error: "Escribe tu nombre y un correo válido." };
+  if (clave.length < 8) return { error: "La contraseña necesita al menos 8 caracteres." };
+  const usuario: Usuario = {
+    id: nuevoId(),
+    nombre,
+    correo,
+    rol: "admin",
+    color: COLORES_USUARIO[0]!,
+    activo: true,
+    hashClave: await hashearClave(clave),
+    versionSesion: 1,
+    creado: ahora(),
+  };
+  await db().guardar("usuarios", usuario);
+  await abrirSesion(usuario);
+  redirect("/crm");
+}
+
+// --- Equipo -------------------------------------------------------------------
+
+export async function crearUsuario(_: Resultado, f: FormData): Promise<Resultado> {
+  await requerirAdmin();
+  const nombre = texto(f, "nombre");
+  const correo = texto(f, "correo").toLowerCase();
+  const clave = texto(f, "clave");
+  if (!nombre || !correoValido(correo)) return { error: "Nombre y correo válido son obligatorios." };
+  if (clave.length < 8) return { error: "La contraseña temporal necesita al menos 8 caracteres." };
+  if ((await db().donde("usuarios", "correo", correo)).length > 0) return { error: "Ya existe un usuario con ese correo." };
+  const total = (await db().listar("usuarios")).length;
+  await db().guardar("usuarios", {
+    id: nuevoId(),
+    nombre,
+    correo,
+    rol: texto(f, "rol") === "admin" ? "admin" : "vendedor",
+    color: COLORES_USUARIO[total % COLORES_USUARIO.length]!,
+    activo: true,
+    hashClave: await hashearClave(clave),
+    versionSesion: 1,
+    creado: ahora(),
+  });
+  refrescar();
+  return { ok: `Listo. Comparte con ${nombre} su correo y la contraseña temporal.` };
+}
+
+export async function actualizarUsuario(f: FormData): Promise<void> {
+  const admin = await requerirAdmin();
+  const id = texto(f, "id");
+  const u = await db().obtener("usuarios", id);
+  if (!u) return;
+  const activo = texto(f, "activo") === "si";
+  const rol = texto(f, "rol") === "admin" ? "admin" : "vendedor";
+  // Un admin no puede quitarse a sí mismo el acceso: evitaría quedarse sin admins.
+  if (u.id === admin.id && (!activo || rol !== "admin")) return;
+  await db().actualizar("usuarios", id, {
+    rol,
+    activo,
+    color: texto(f, "color") || u.color,
+    versionSesion: activo === u.activo ? u.versionSesion : u.versionSesion + 1,
+  });
+  refrescar();
+}
+
+export async function restablecerClave(_: Resultado, f: FormData): Promise<Resultado> {
+  await requerirAdmin();
+  const u = await db().obtener("usuarios", texto(f, "id"));
+  const clave = texto(f, "clave");
+  if (!u) return { error: "Usuario no encontrado." };
+  if (clave.length < 8) return { error: "Mínimo 8 caracteres." };
+  await db().actualizar("usuarios", u.id, { hashClave: await hashearClave(clave), versionSesion: u.versionSesion + 1 });
+  return { ok: "Contraseña restablecida." };
+}
+
+export async function cambiarMiClave(_: Resultado, f: FormData): Promise<Resultado> {
+  const u = await requerirUsuario();
+  if (!(await claveCorrecta(texto(f, "actual"), u.hashClave))) return { error: "La contraseña actual no coincide." };
+  const nueva = texto(f, "nueva");
+  if (nueva.length < 8) return { error: "La nueva contraseña necesita al menos 8 caracteres." };
+  const actualizado = { ...u, hashClave: await hashearClave(nueva), versionSesion: u.versionSesion + 1 };
+  await db().guardar("usuarios", actualizado);
+  await abrirSesion(actualizado);
+  return { ok: "Contraseña actualizada." };
+}
+
+// --- Etapas -------------------------------------------------------------------
+
+export async function guardarEtapas(f: FormData): Promise<void> {
+  await requerirAdmin();
+  const ids = lista(f, "id");
+  for (const [i, id] of ids.entries()) {
+    const nombre = String(f.getAll("nombre")[i] ?? "").trim();
+    const probabilidad = Math.min(100, Math.max(0, Number(f.getAll("probabilidad")[i] ?? 0)));
+    if (!nombre) continue;
+    if (id === "nueva") await db().guardar("etapas", { id: nuevoId(), nombre, orden: i, probabilidad });
+    else await db().actualizar("etapas", id, { nombre, orden: i, probabilidad });
+  }
+  refrescar();
+}
+
+export async function borrarEtapa(f: FormData): Promise<void> {
+  await requerirAdmin();
+  const id = texto(f, "id");
+  const todas = await etapas();
+  const destino = todas.find((e) => e.id !== id);
+  if (!destino) return; // siempre queda al menos una etapa
+  for (const p of await db().donde("prospectos", "etapaId", id)) {
+    await db().actualizar("prospectos", p.id, { etapaId: destino.id });
+  }
+  await db().borrar("etapas", id);
+  refrescar();
+}
+
+// --- Prospectos ---------------------------------------------------------------
+
+function detallesDeForm(f: FormData, base?: DetallesComerciales): DetallesComerciales {
+  const recurrencia = texto(f, "recurrencia");
+  return {
+    valor: numero(f, "valor"),
+    moneda: texto(f, "moneda") === "USD" ? "USD" : "MXN",
+    recurrencia: recurrencia === "mensual" || recurrencia === "anual" ? recurrencia : "unico",
+    probabilidad: Math.min(100, Math.max(0, numero(f, "probabilidad"))),
+    cierreEstimado: texto(f, "cierreEstimado"),
+    fuente: texto(f, "fuente"),
+    industria: texto(f, "industria"),
+    plazas: texto(f, "plazas"),
+    formatos: texto(f, "formatos"),
+    periodoVenta: texto(f, "periodoVenta"),
+    condicionesPago: texto(f, "condicionesPago"),
+    notas: f.has("notas") ? texto(f, "notas") : (base?.notas ?? ""),
+  };
+}
+
+export async function crearProspecto(_: Resultado, f: FormData): Promise<Resultado> {
+  const usuario = await requerirUsuario();
+  const empresa = texto(f, "empresa");
+  if (!empresa) return { error: "El nombre de la empresa es obligatorio." };
+  const todas = await etapas();
+  const etapa = todas.find((e) => e.id === texto(f, "etapaId")) ?? todas[0]!;
+  const enEtapa = await db().donde("prospectos", "etapaId", etapa.id);
+  const id = nuevoId();
+  const detalles = detallesDeForm(f);
+  if (!f.get("probabilidad")) detalles.probabilidad = etapa.probabilidad;
+  const p: Prospecto = {
+    id,
+    empresa,
+    contacto: texto(f, "contacto"),
+    correo: texto(f, "correo"),
+    telefono: texto(f, "telefono"),
+    sitioWeb: texto(f, "sitioWeb"),
+    ciudad: texto(f, "ciudad"),
+    etapaId: etapa.id,
+    orden: enEtapa.length,
+    estatus: "abierto",
+    motivoPerdida: "",
+    responsableId: texto(f, "responsableId") || usuario.id,
+    colaboradores: [],
+    etiquetas: texto(f, "etiquetas").split(",").map((t) => t.trim()).filter(Boolean),
+    contactos: [],
+    detalles,
+    creadoPor: usuario.id,
+    creado: ahora(),
+    actualizado: ahora(),
+    cerrado: null,
+  };
+  await db().guardar("prospectos", p);
+  await anotarSistema(id, usuario.id, `Creó el prospecto en la etapa «${etapa.nombre}».`);
+  refrescar();
+  redirect(`/crm/prospectos/${id}`);
+}
+
+export async function actualizarProspecto(_: Resultado, f: FormData): Promise<Resultado> {
+  try {
+    const { p } = await prospectoEditable(texto(f, "id"));
+    await db().actualizar("prospectos", p.id, {
+      empresa: texto(f, "empresa") || p.empresa,
+      contacto: texto(f, "contacto"),
+      correo: texto(f, "correo"),
+      telefono: texto(f, "telefono"),
+      sitioWeb: texto(f, "sitioWeb"),
+      ciudad: texto(f, "ciudad"),
+      etiquetas: texto(f, "etiquetas").split(",").map((t) => t.trim()).filter(Boolean),
+      detalles: detallesDeForm(f, p.detalles),
+      actualizado: ahora(),
+    });
+    refrescar(p.id);
+    return { ok: "Guardado." };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** Mover en el tablero: cambia de etapa y reordena la columna destino. */
+export async function moverProspecto(id: string, etapaId: string, indice: number): Promise<void> {
+  const { usuario, p } = await prospectoEditable(id);
+  const todas = await etapas();
+  const destino = todas.find((e) => e.id === etapaId);
+  if (!destino) return;
+  const columna = (await db().donde("prospectos", "etapaId", etapaId))
+    .filter((x) => x.id !== id && x.estatus === "abierto")
+    .sort((a, b) => a.orden - b.orden);
+  columna.splice(Math.max(0, Math.min(indice, columna.length)), 0, p);
+  for (const [i, x] of columna.entries()) {
+    if (x.id === id) continue;
+    if (x.orden !== i) await db().actualizar("prospectos", x.id, { orden: i });
+  }
+  const cambiaEtapa = p.etapaId !== etapaId;
+  await db().actualizar("prospectos", id, {
+    etapaId,
+    orden: columna.findIndex((x) => x.id === id),
+    actualizado: ahora(),
+    ...(cambiaEtapa ? { detalles: { ...p.detalles, probabilidad: destino.probabilidad } } : {}),
+  });
+  if (cambiaEtapa) {
+    const origen = todas.find((e) => e.id === p.etapaId);
+    await anotarSistema(id, usuario.id, `Movió de «${origen?.nombre ?? "—"}» a «${destino.nombre}».`);
+  }
+  refrescar(id);
+}
+
+export async function cambiarEstatus(f: FormData): Promise<void> {
+  const { usuario, p } = await prospectoEditable(texto(f, "id"));
+  const estatus = texto(f, "estatus") as Estatus;
+  if (!["abierto", "ganado", "perdido"].includes(estatus)) return;
+  const motivo = texto(f, "motivo");
+  await db().actualizar("prospectos", p.id, {
+    estatus,
+    motivoPerdida: estatus === "perdido" ? motivo : "",
+    cerrado: estatus === "abierto" ? null : ahora(),
+    actualizado: ahora(),
+    detalles: { ...p.detalles, probabilidad: estatus === "ganado" ? 100 : estatus === "perdido" ? 0 : p.detalles.probabilidad },
+  });
+  const texto_ =
+    estatus === "abierto"
+      ? "Reabrió el prospecto."
+      : `Marcó el prospecto como ${ETIQUETA_ESTATUS[estatus].toLowerCase()}${motivo ? `: ${motivo}` : "."}`;
+  await anotarSistema(p.id, usuario.id, texto_);
+  refrescar(p.id);
+}
+
+export async function asignarEquipo(f: FormData): Promise<void> {
+  const { usuario, p } = await prospectoEditable(texto(f, "id"));
+  const responsableId = texto(f, "responsableId") || p.responsableId;
+  const colaboradores = lista(f, "colaboradores").filter((c) => c !== responsableId);
+  await db().actualizar("prospectos", p.id, { responsableId, colaboradores, actualizado: ahora() });
+  const nombres = new Map((await db().listar("usuarios")).map((u) => [u.id, u.nombre]));
+  if (responsableId !== p.responsableId) {
+    await anotarSistema(p.id, usuario.id, `Asignó como responsable a ${nombres.get(responsableId) ?? "—"}.`);
+  }
+  const nuevos = colaboradores.filter((c) => !p.colaboradores.includes(c));
+  if (nuevos.length) {
+    await anotarSistema(p.id, usuario.id, `Sumó como colaborador(es) a ${nuevos.map((c) => nombres.get(c)).join(", ")}.`);
+  }
+  refrescar(p.id);
+}
+
+/**
+ * Archivar, no borrar: el prospecto sale del pipeline, del calendario y de los
+ * reportes, pero sus actividades, bitácora, reuniones y adjuntos se conservan.
+ * Es además lo que evita que un prospecto que vino de la presentación vuelva a
+ * entrar: el documento sigue ahí.
+ */
+export async function archivarProspecto(f: FormData): Promise<void> {
+  const usuario = await requerirAdmin();
+  const id = texto(f, "id");
+  if (!(await db().obtener("prospectos", id))) return;
+  await db().actualizar("prospectos", id, { archivado: true, actualizado: ahora() });
+  await anotarSistema(id, usuario.id, "Archivó el prospecto.");
+  refrescar(id);
+}
+
+export async function restaurarProspecto(f: FormData): Promise<void> {
+  const usuario = await requerirAdmin();
+  const id = texto(f, "id");
+  if (!(await db().obtener("prospectos", id))) return;
+  await db().actualizar("prospectos", id, { archivado: false, actualizado: ahora() });
+  await anotarSistema(id, usuario.id, "Restauró el prospecto archivado.");
+  refrescar(id);
+}
+
+export async function guardarContacto(f: FormData): Promise<void> {
+  const { p } = await prospectoEditable(texto(f, "prospectoId"));
+  const id = texto(f, "contactoId") || nuevoId();
+  const contacto = {
+    id,
+    nombre: texto(f, "nombre"),
+    puesto: texto(f, "puesto"),
+    correo: texto(f, "correo"),
+    telefono: texto(f, "telefono"),
+  };
+  if (!contacto.nombre) return;
+  const contactos = p.contactos.some((c) => c.id === id)
+    ? p.contactos.map((c) => (c.id === id ? contacto : c))
+    : [...p.contactos, contacto];
+  await db().actualizar("prospectos", p.id, { contactos, actualizado: ahora() });
+  refrescar(p.id);
+}
+
+export async function borrarContacto(f: FormData): Promise<void> {
+  const { p } = await prospectoEditable(texto(f, "prospectoId"));
+  await db().actualizar("prospectos", p.id, { contactos: p.contactos.filter((c) => c.id !== texto(f, "contactoId")) });
+  refrescar(p.id);
+}
+
+// --- Actividades --------------------------------------------------------------
+
+export async function crearActividad(f: FormData): Promise<void> {
+  const { usuario, p } = await prospectoEditable(texto(f, "prospectoId"));
+  const titulo = texto(f, "titulo");
+  if (!titulo) return;
+  const vence = texto(f, "vence");
+  const prioridad = texto(f, "prioridad");
+  const actividad: Actividad = {
+    id: nuevoId(),
+    prospectoId: p.id,
+    tipo: (texto(f, "tipo") || "tarea") as TipoActividad,
+    titulo,
+    descripcion: texto(f, "descripcion"),
+    asignadoId: texto(f, "asignadoId") || usuario.id,
+    vence: vence ? new Date(vence).toISOString() : null,
+    prioridad: prioridad === "alta" || prioridad === "baja" ? prioridad : "media",
+    completada: false,
+    completadaEn: null,
+    creadoPor: usuario.id,
+    creado: ahora(),
+  };
+  await db().guardar("actividades", actividad);
+  refrescar(p.id);
+}
+
+export async function alternarActividad(id: string): Promise<void> {
+  const usuario = await requerirUsuario();
+  const a = await db().obtener("actividades", id);
+  if (!a) return;
+  const completada = !a.completada;
+  await db().actualizar("actividades", id, { completada, completadaEn: completada ? ahora() : null });
+  if (completada) await anotarSistema(a.prospectoId, usuario.id, `Completó la actividad «${a.titulo}».`);
+  refrescar(a.prospectoId);
+}
+
+export async function borrarActividad(f: FormData): Promise<void> {
+  const a = await db().obtener("actividades", texto(f, "id"));
+  if (!a) return;
+  await prospectoEditable(a.prospectoId);
+  await db().borrar("actividades", a.id);
+  refrescar(a.prospectoId);
+}
+
+// --- Bitácora -----------------------------------------------------------------
+
+export async function crearNota(f: FormData): Promise<void> {
+  const usuario = await requerirUsuario();
+  const prospectoId = texto(f, "prospectoId");
+  const contenido = texto(f, "texto");
+  if (!contenido || !(await db().obtener("prospectos", prospectoId))) return;
+  const tipo = texto(f, "tipo") as TipoNota;
+  const nota: Nota = {
+    id: nuevoId(),
+    prospectoId,
+    tipo: tipo === "llamada" || tipo === "visita" ? tipo : "nota",
+    texto: contenido,
+    autorId: usuario.id,
+    creado: ahora(),
+  };
+  await db().guardar("notas", nota);
+  await db().actualizar("prospectos", prospectoId, { actualizado: ahora() });
+  refrescar(prospectoId);
+}
+
+export async function borrarNota(f: FormData): Promise<void> {
+  const usuario = await requerirUsuario();
+  const nota = await db().obtener("notas", texto(f, "id"));
+  if (!nota || nota.tipo === "sistema") return;
+  if (nota.autorId !== usuario.id && usuario.rol !== "admin") return;
+  await db().borrar("notas", nota.id);
+  refrescar(nota.prospectoId);
+}
+
+// --- Adjuntos -----------------------------------------------------------------
+
+export async function borrarAdjunto(f: FormData): Promise<void> {
+  const a = await db().obtener("adjuntos", texto(f, "id"));
+  if (!a) return;
+  const { usuario } = await prospectoEditable(a.prospectoId);
+  await archivos().borrar(a.ruta);
+  await db().borrar("adjuntos", a.id);
+  await anotarSistema(a.prospectoId, usuario.id, `Eliminó el adjunto «${a.nombre}».`);
+  refrescar(a.prospectoId);
+}
+
+// --- Reuniones ----------------------------------------------------------------
+
+export async function guardarReunion(_: Resultado, f: FormData): Promise<Resultado> {
+  try {
+    const { usuario, p } = await prospectoEditable(texto(f, "prospectoId"));
+    const inicio = texto(f, "inicio");
+    const fin = texto(f, "fin");
+    if (!inicio || !fin) return { error: "Indica inicio y fin." };
+    if (new Date(fin) <= new Date(inicio)) return { error: "El fin debe ser posterior al inicio." };
+    const modalidad = texto(f, "modalidad") === "presencial" ? "presencial" : "virtual";
+    const id = texto(f, "reunionId");
+    const existente = id ? await db().obtener("reuniones", id) : null;
+    const reunion: Reunion = {
+      id: existente?.id ?? nuevoId(),
+      prospectoId: p.id,
+      titulo: texto(f, "titulo") || `Reunión con ${p.empresa}`,
+      modalidad,
+      inicio: new Date(inicio).toISOString(),
+      fin: new Date(fin).toISOString(),
+      enlace: modalidad === "virtual" ? texto(f, "enlace") : "",
+      plataforma: modalidad === "virtual" ? texto(f, "plataforma") : "",
+      lugar: modalidad === "presencial" ? texto(f, "lugar") : "",
+      descripcion: texto(f, "descripcion"),
+      organizadorId: existente?.organizadorId ?? usuario.id,
+      participantes: [...new Set([usuario.id, ...lista(f, "participantes")])],
+      invitados: texto(f, "invitados").split(/[,\s;]+/).filter(correoValido),
+      estado: existente?.estado ?? "programada",
+      creado: existente?.creado ?? ahora(),
+    };
+    await db().guardar("reuniones", reunion);
+    if (!existente) {
+      await anotarSistema(
+        p.id,
+        usuario.id,
+        `Agendó reunión ${modalidad} «${reunion.titulo}» para el ${fecha(reunion.inicio, true)}.`,
+      );
+    }
+    refrescar(p.id);
+    return { ok: existente ? "Reunión actualizada." : "Reunión agendada." };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+export async function estadoReunion(f: FormData): Promise<void> {
+  const r = await db().obtener("reuniones", texto(f, "id"));
+  if (!r) return;
+  const { usuario } = await prospectoEditable(r.prospectoId);
+  const estado = texto(f, "estado");
+  if (estado !== "realizada" && estado !== "cancelada" && estado !== "programada") return;
+  await db().actualizar("reuniones", r.id, { estado });
+  await anotarSistema(r.prospectoId, usuario.id, `Marcó la reunión «${r.titulo}» como ${estado}.`);
+  refrescar(r.prospectoId);
+}

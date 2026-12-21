@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Prospecto } from "@/lib/prospectos";
 
 /**
@@ -17,17 +18,27 @@ export function Prospectos({ lista, base }: { lista: Prospecto[]; base: string }
           <p className="mt-2 max-w-2xl text-sm text-texto-tenue">
             Registrados desde la lámina de licencias de una presentación, con
             &ldquo;Registrar prospecto&rdquo;. Ese botón sólo aparece en un
-            navegador con la sesión de este índice.
+            navegador con la sesión de este índice. Cada uno entra también al
+            pipeline del CRM, donde se le da seguimiento.
           </p>
         </div>
-        {lista.length > 0 && (
-          <a
-            href={`${base}/api/prospectos?formato=csv`}
-            className="rounded-full border border-borde bg-superficie px-4 py-2.5 text-sm hover:border-marca-500"
+        <div className="flex flex-wrap gap-2">
+          {/* `/crm` no lleva el prefijo de la sección: es igual en local y en el subdominio. */}
+          <Link
+            href="/crm"
+            className="rounded-full bg-marca-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-marca-400"
           >
-            Descargar para Excel
-          </a>
-        )}
+            Abrir el CRM
+          </Link>
+          {lista.length > 0 && (
+            <a
+              href={`${base}/api/prospectos?formato=csv`}
+              className="rounded-full border border-borde bg-superficie px-4 py-2.5 text-sm hover:border-marca-500"
+            >
+              Descargar para Excel
+            </a>
+          )}
+        </div>
       </div>
 
       {lista.length === 0 ? (

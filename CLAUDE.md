@@ -173,9 +173,8 @@ y **pnpm 10** (`corepack enable`).
 
 ```
 apps/
-  web/            Las tres secciones + sistema de publicaciones
+  web/            Las tres secciones + sistema de publicaciones + CRM (/crm)
   sitio/          Sitio público qeb.mx (marketing, blog, contacto)
-  crm/            CRM comercial interno (pipeline, actividades, calendario)
 packages/
   ui/             Sistema de diseño: tokens y componentes compartidos
   config/         Configuraciones base de TypeScript
@@ -270,6 +269,12 @@ ejercitar el flujo, porque nada de eso lo detecta el typecheck.
    niegan todo. Eliminar es borrado suave: la publicación sale de circulación pero
    el archivo sigue versionado. Borrar de verdad es borrar el archivo y que
    quede en git.
+
+**CRM comercial** en `propuestas.qeb.mx/crm` (`apps/web/app/crm`, `lib/crm`):
+pipeline, actividades, reuniones y calendario, con usuarios propios. Toma los
+prospectos registrados desde la presentación (`prospectos_propuestas`) **sin
+escribir ni borrar ahí**, y eliminar un prospecto lo archiva. Detalle en
+[`docs/CRM.md`](docs/CRM.md).
 
 Detalle de arquitectura en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md);
 despliegue, dominios y variables en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).

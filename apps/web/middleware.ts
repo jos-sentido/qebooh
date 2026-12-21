@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieValida, nombreCookie } from "@/lib/auth";
 import { CABECERA_BASE, esSeccion, seccionDeHost } from "@/lib/secciones";
 
+const COOKIE_CRM = "crm_sesion";
+
 /**
  * Dos trabajos, en este orden:
  *
@@ -12,6 +14,12 @@ import { CABECERA_BASE, esSeccion, seccionDeHost } from "@/lib/secciones";
  * 2. Cerrar el índice de cada sección. El índice lista todo lo publicado, así
  *    que pide clave; los slugs quedan abiertos por enlace para poder
  *    compartirlos con el cliente.
+ *
+ * El CRM (`/crm`) es la excepción: vive en `propuestas.qeb.mx/crm` pero el
+ * router lo ve en `/crm`, sin prefijo de sección, para que sus enlaces sean
+ * iguales en local y en producción. Tiene sus propios usuarios, así que aquí
+ * sólo se revisa que exista su cookie; la firma se valida en el servidor
+ * (lib/crm/sesion.ts).
  *
  * Ojo con las dos formas de la URL: en un subdominio el navegador ve `/algo`
  * mientras el router ve `/propuestas/algo`. Todo lo que se mande al navegador
@@ -25,6 +33,10 @@ export async function middleware(peticion: NextRequest) {
   const seccionHost = seccionDeHost(peticion.headers.get("host"));
   const segmentos = url.pathname.split("/").filter(Boolean);
   const primero = segmentos[0];
+
+  if (primero === "crm" && (seccionHost === null || seccionHost === "propuestas")) {
+    return filtroCrm(peticion, segmentos[1]);
+  }
 
   const seccion =
     seccionHost ?? (primero && esSeccion(primero) ? primero : null);
@@ -57,6 +69,16 @@ export async function middleware(peticion: NextRequest) {
   const destino = new URL(`/${seccion}${url.pathname}`, url);
   destino.search = url.search;
   return NextResponse.rewrite(destino, { request: { headers: cabeceras } });
+}
+
+/** Rutas del CRM que se abren sin sesión. La API valida la sesión por su cuenta. */
+const CRM_PUBLICAS = new Set(["entrar", "registro", "api"]);
+
+function filtroCrm(peticion: NextRequest, segundo: string | undefined) {
+  if ((segundo && CRM_PUBLICAS.has(segundo)) || peticion.cookies.has(COOKIE_CRM)) {
+    return NextResponse.next();
+  }
+  return NextResponse.redirect(new URL("/crm/entrar", peticion.nextUrl));
 }
 
 export const config = {

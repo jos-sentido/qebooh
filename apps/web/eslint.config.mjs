@@ -10,7 +10,7 @@ const compat = new FlatCompat({
 // envolverlo con FlatCompat para usarlo con la config plana de ESLint 9.
 const config = [
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts"],
+    ignores: [".next/**", "node_modules/**", "next-env.d.ts", ".datos/**"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
