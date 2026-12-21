@@ -65,10 +65,12 @@ export async function proyectosAsana(): Promise<ProyectoAsana[]> {
 }
 
 /**
- * Proyecto de Asana acordado para el CRM (2026-12-21): espacio 1113680433356414,
- * proyecto 1211973108501269. Se usa mientras nadie elija otro en Ajustes;
- * elegir «No sincronizar» ahí lo apaga.
+ * Proyecto de Asana acordado para el CRM (2026-12-21): «Comercial», espacio
+ * Sentido (1113680433356414), proyecto 1211973108501269, sección «Prospeccion»
+ * (1220874486021045). Se usa mientras nadie elija otro en Ajustes; elegir
+ * «No sincronizar» ahí lo apaga.
  */
+const SECCION_PREDETERMINADA = "1220874486021045";
 const PROYECTO_PREDETERMINADO = { proyectoGid: "1211973108501269", workspaceGid: "1113680433356414" };
 
 export async function ajusteAsana(): Promise<Pick<AjusteAsana, "proyectoGid" | "workspaceGid"> | null> {
@@ -131,7 +133,10 @@ export async function crearEnAsana(
       body: {
         name: `${a.titulo} · ${p.empresa}`,
         notes: notas,
-        projects: [ajuste.proyectoGid],
+        // En el proyecto acordado, a la sección «Prospeccion»; en otro, a su primera sección.
+        ...(ajuste.proyectoGid === PROYECTO_PREDETERMINADO.proyectoGid
+          ? { memberships: [{ project: ajuste.proyectoGid, section: SECCION_PREDETERMINADA }] }
+          : { projects: [ajuste.proyectoGid] }),
         ...(assignee ? { assignee } : {}),
         ...vencimiento(a.vence),
         ...(a.completada ? { completed: true } : {}),
