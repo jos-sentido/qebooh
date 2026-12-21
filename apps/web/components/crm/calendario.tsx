@@ -72,7 +72,7 @@ export function Calendario({
     [reuniones, ocultos, modalidad, verCanceladas],
   );
   const delDia = (d: Date) => visibles.filter((r) => mismoDia(new Date(r.inicio), d));
-  const color = (r: Reunion) => porUsuario.get(r.organizadorId)?.color ?? "#a78bfa";
+  const color = (r: Reunion) => porUsuario.get(r.organizadorId)?.color ?? "#9c60f0";
 
   function mover(n: number) {
     const d = new Date(ancla);

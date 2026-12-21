@@ -213,7 +213,7 @@ export function FormReunion({
   );
 }
 
-const COLOR_ESTADO = { programada: "#22d3ee", realizada: "#34d399", cancelada: "#9a9ab5" } as const;
+const COLOR_ESTADO = { programada: "#5accea", realizada: "#34d399", cancelada: "#9a9ab5" } as const;
 
 export function TarjetaReunion({
   r,

@@ -14,7 +14,7 @@ export const metadata = { title: "Pipeline" };
 
 type Filtros = { vista?: string; q?: string; resp?: string; estatus?: string };
 
-const COLOR_ESTATUS: Record<Estatus, string> = { abierto: "#22d3ee", ganado: "#34d399", perdido: "#f87171" };
+const COLOR_ESTATUS: Record<Estatus, string> = { abierto: "#5accea", ganado: "#34d399", perdido: "#f87171" };
 
 export default async function Pipeline({ searchParams }: { searchParams: Promise<Filtros> }) {
   const usuario = await requerirUsuario();

@@ -72,10 +72,10 @@ export function tamanoArchivo(bytes: number): string {
 
 /** Colores para usuarios: legibles sobre el fondo oscuro y distintos entre sí. */
 export const COLORES_USUARIO = [
-  "#a78bfa",
-  "#22d3ee",
+  "#9c60f0",
+  "#5accea",
   "#f5a524",
-  "#e879f9",
+  "#dc9cf6",
   "#34d399",
   "#f87171",
   "#60a5fa",

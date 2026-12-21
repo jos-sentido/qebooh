@@ -8,7 +8,7 @@ import type { Etapa, Prospecto } from "@/lib/crm/tipos";
 import { BotonForm, Enviar, Insignia, Modal } from "../ui";
 
 const COLOR = {
-  abierto: "#22d3ee",
+  abierto: "#5accea",
   ganado: "#34d399",
   perdido: "#f87171",
 } as const;

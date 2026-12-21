@@ -55,7 +55,7 @@ export default async function PaginaEquipo() {
                       <Avatar usuario={u} />
                       <div>
                         <p className="font-medium">
-                          {u.nombre} {u.rol === "admin" && <Insignia color="#c9a0ff">admin</Insignia>}{" "}
+                          {u.nombre} {u.rol === "admin" && <Insignia color="var(--color-titulo)">admin</Insignia>}{" "}
                           {!u.activo && <Insignia>desactivado</Insignia>}
                         </p>
                         <p className="text-xs text-texto-tenue">{u.correo}</p>

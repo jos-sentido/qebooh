@@ -79,7 +79,7 @@ dialog::backdrop {
   position: absolute;
   inset: 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, var(--color-marca-400, #a78bfa), transparent);
+  background: linear-gradient(90deg, transparent, var(--color-marca-400), var(--color-magenta), transparent);
   animation: barra 1s ease-in-out infinite;
 }
 @keyframes barra {
@@ -89,4 +89,101 @@ dialog::backdrop {
   to {
     transform: translateX(250%);
   }
+}
+
+/*
+ * Sistema visual oficial de QEB en propuestas y CRM (components/marco.tsx pone
+ * `data-tema="qeb"`). Mismas fuentes que qeb.mx (apps/sitio/app/globals.css):
+ *  - Manual de marca 2024: logo magenta #87286b → púrpura #632a94, Barlow,
+ *    titulares extendidos en mayúsculas.
+ *  - Presentaciones QEB: barras de degradado violeta → magenta.
+ *  - UI de la plataforma 2026: fondo morado casi negro, violeta #7860f0 /
+ *    #9c60f0, cian #5accea para datos.
+ * Se reasignan los mismos tokens que ya usan las pantallas (fondo, superficie,
+ * marca-*, titulo…), así que cada clase existente toma el valor oficial sin
+ * tocar los componentes. El texto conserva contraste AA (≥ 4.5:1).
+ */
+[data-tema="qeb"] {
+  --color-fondo: #120a1b;
+  --color-superficie: #1b1128;
+  --color-superficie-alta: #261a37;
+  --color-borde: #33264a;
+
+  --color-marca-400: #7d63f2; /* violeta UI 2026, hover y foco */
+  --color-marca-500: #6a4be6; /* violeta de botones: blanco encima 5.2:1 */
+  --color-marca-700: #632a94; /* púrpura del logotipo */
+
+  --color-titulo: #c9b8ff; /* lila de titulares (>9:1 sobre el fondo) */
+  --color-texto: #ece8f4;
+  --color-texto-tenue: #a89cbd; /* 7:1 sobre superficie */
+
+  --color-ambar: #f09c30; /* estados del manual: en espera */
+  --color-cian: #5accea; /* datos */
+  --color-magenta: #dc9cf6; /* rosa de acento sobre oscuro */
+
+  --font-sans: var(--font-qeb-barlow), var(--font-qeb-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-qeb-display), var(--font-qeb-barlow), ui-sans-serif, system-ui, sans-serif;
+
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+}
+
+.tema-raiz {
+  min-height: 100dvh;
+}
+
+[data-tema="qeb"] ::selection {
+  background: #7860f0;
+  color: white;
+}
+
+[data-tema="qeb"] :focus-visible {
+  outline: 2px solid var(--color-magenta);
+  outline-offset: 2px;
+}
+
+/* Titulares: la extendida del manual, en mayúsculas. */
+[data-tema="qeb"] h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+/* Barras de degradado de las presentaciones (violeta → magenta). */
+[data-tema="qeb"] .barra-marca {
+  background-image: linear-gradient(100deg, #7860f0 0%, #9c60f0 45%, #c045d8 100%);
+}
+
+/* Botón principal con el degradado de marca. */
+[data-tema="qeb"] .boton {
+  background-image: linear-gradient(100deg, #6a4be6, #8a3fd8);
+}
+[data-tema="qeb"] .boton:hover {
+  background-image: linear-gradient(100deg, #5b3dd6, #7a32c8);
+}
+/* Los botones de cierre (ganado/perdido) conservan su color de estado. */
+[data-tema="qeb"] .boton[class*="bg-emerald"],
+[data-tema="qeb"] .boton[class*="bg-red"] {
+  background-image: none;
+}
+
+/* Fondo de las pantallas de entrada: el halo de vidrio de las portadas. */
+[data-tema="qeb"] .fondo-marca {
+  background-image:
+    radial-gradient(50% 45% at 15% 10%, rgb(192 69 216 / 0.22), transparent 70%),
+    radial-gradient(45% 40% at 90% 90%, rgb(120 96 240 / 0.22), transparent 70%);
+}
+
+/* Logotipo: el oficial en el tema QEB, la marca en texto en los demás. */
+.logo-oficial {
+  display: none;
+}
+[data-tema="qeb"] .logo-oficial {
+  display: block;
+}
+[data-tema="qeb"] .logo-texto {
+  display: none;
 }

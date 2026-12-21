@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Logo, cn } from "@qebooh/ui";
+import { cn } from "@qebooh/ui";
+import { LogoOficial } from "@/components/logo-oficial";
 import { salir } from "@/lib/crm/acciones";
 import type { UsuarioPublico } from "@/lib/crm/tipos";
 import { Avatar, BotonForm } from "./ui";
@@ -24,7 +25,7 @@ export function Navegacion({ usuario, pendientes }: { usuario: UsuarioPublico; p
   return (
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-borde bg-fondo/90 px-4 backdrop-blur md:hidden">
-        <Logo />
+        <LogoOficial className="h-7" />
         <button className="boton-sec" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto}>
           Menú
         </button>
@@ -35,10 +36,10 @@ export function Navegacion({ usuario, pendientes }: { usuario: UsuarioPublico; p
           abierto ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div aria-hidden className="h-1 bg-gradient-to-r from-marca-500 to-magenta" />
+        <div aria-hidden className="barra-marca h-1" />
         <div className="px-5 py-5">
-          <Logo />
-          <p className="text-xs text-texto-tenue">CRM comercial</p>
+          <LogoOficial className="h-9" prioridad />
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-texto-tenue">CRM comercial</p>
         </div>
         <nav className="flex-1 space-y-0.5 px-3">
           {ENLACES.map((e) => (

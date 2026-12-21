@@ -325,6 +325,16 @@ el repo.
 | Títulos        | `#c9a0ff` — token `titulo`                         |
 | Acentos        | ámbar `#f5a524`, cian `#22d3ee`, magenta `#e879f9` |
 
+**Propuestas y CRM usan el sistema visual oficial** (el mismo de `qeb.mx`:
+manual 2024, presentaciones y UI 2026): `components/marco.tsx` pone
+`data-tema="qeb"` en la sección `propuestas` y en `/crm`, y `apps/web/app/globals.css`
+reasigna ahí los mismos tokens (fondo `#120a1b`, violeta `#6a4be6`/`#7d63f2`,
+lila `#c9b8ff`, cian `#5accea`), con Barlow de cuerpo, titulares `h1` en RF Dewi
+Extended en mayúsculas, barras de degradado violeta → magenta y el logotipo
+oficial (`public/marca/logo-qeb-blanco.png`). Reportes y herramientas conservan
+la tabla de abajo hasta que se decida migrarlas. Los documentos HTML de
+`content/documentos` traen su propio estilo y no cambian.
+
 Los tokens `marca-400`, `superficie-alta`, `borde`, `texto` y `texto-tenue` son
 derivados (no están en la guía): se calcularon para cubrir hover, elevación,
 bordes y jerarquía de texto manteniendo contraste AA. Están marcados como tales
