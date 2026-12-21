@@ -63,8 +63,17 @@ export default async function PaginaProspecto({ params }: { params: Promise<{ id
         </p>
       )}
       <div className="grid gap-6 px-4 py-6 md:px-8 xl:grid-cols-[1fr_380px]">
+        {/* La ficha abre en la bitácora: es donde el equipo anota el seguimiento. */}
         <Pestanas
           pestanas={[
+            {
+              id: "bitacora",
+              titulo: "Bitácora",
+              cuenta: notas.filter((n) => n.tipo !== "sistema").length,
+              contenido: (
+                <Bitacora prospectoId={id} notas={notas} usuarios={usuarios} usuarioId={usuario.id} esAdmin={usuario.rol === "admin"} />
+              ),
+            },
             {
               id: "actividades",
               titulo: "Actividades",
@@ -77,14 +86,6 @@ export default async function PaginaProspecto({ params }: { params: Promise<{ id
                   usuarioId={usuario.id}
                   editable={editable}
                 />
-              ),
-            },
-            {
-              id: "bitacora",
-              titulo: "Bitácora",
-              cuenta: notas.filter((n) => n.tipo !== "sistema").length,
-              contenido: (
-                <Bitacora prospectoId={id} notas={notas} usuarios={usuarios} usuarioId={usuario.id} esAdmin={usuario.rol === "admin"} />
               ),
             },
             {
