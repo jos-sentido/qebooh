@@ -69,19 +69,49 @@ export class AlmacenFirestore implements Almacen {
   }
 }
 
+/**
+ * Bucket de los adjuntos: el de `FIREBASE_STORAGE_BUCKET` o, si no está
+ * definido, el bucket por defecto del proyecto. Firebase lo nombra
+ * `{proyecto}.firebasestorage.app` en proyectos nuevos y `{proyecto}.appspot.com`
+ * en los anteriores a 2024; se usa el primero que exista.
+ */
+let bucketResuelto: Promise<string> | null = null;
+
+function nombreBucket(): Promise<string> {
+  const definido = process.env.FIREBASE_STORAGE_BUCKET;
+  if (definido) return Promise.resolve(definido);
+  bucketResuelto ??= (async () => {
+    const app = appAdmin();
+    const proyecto = app.options.projectId ?? "";
+    for (const nombre of [`${proyecto}.firebasestorage.app`, `${proyecto}.appspot.com`]) {
+      try {
+        const [existe] = await getStorage(app).bucket(nombre).exists();
+        if (existe) return nombre;
+      } catch (error) {
+        console.error(`[crm] No se pudo revisar el bucket ${nombre}:`, error);
+      }
+    }
+    bucketResuelto = null; // reintentar en la siguiente petición
+    throw new Error(
+      "No hay bucket de Cloud Storage para los adjuntos: activar Storage en Firebase o definir FIREBASE_STORAGE_BUCKET.",
+    );
+  })();
+  return bucketResuelto;
+}
+
 export class ArchivosStorage implements Archivos {
-  private bucket() {
+  private async bucket() {
     // El nombre va explícito: la app de firebase-admin es la misma que usa el
     // resto del sitio y se inicializa sin bucket.
-    return getStorage(appAdmin()).bucket(process.env.FIREBASE_STORAGE_BUCKET);
+    return getStorage(appAdmin()).bucket(await nombreBucket());
   }
 
   async guardar(ruta: string, contenido: Buffer, tipoMime: string): Promise<void> {
-    await this.bucket().file(`crm/${ruta}`).save(contenido, { contentType: tipoMime, resumable: false });
+    await (await this.bucket()).file(`crm/${ruta}`).save(contenido, { contentType: tipoMime, resumable: false });
   }
 
   async leer(ruta: string): Promise<Buffer | null> {
-    const archivo = this.bucket().file(`crm/${ruta}`);
+    const archivo = (await this.bucket()).file(`crm/${ruta}`);
     const [existe] = await archivo.exists();
     if (!existe) return null;
     const [contenido] = await archivo.download();
@@ -89,6 +119,6 @@ export class ArchivosStorage implements Archivos {
   }
 
   async borrar(ruta: string): Promise<void> {
-    await this.bucket().file(`crm/${ruta}`).delete({ ignoreNotFound: true });
+    await (await this.bucket()).file(`crm/${ruta}`).delete({ ignoreNotFound: true });
   }
 }

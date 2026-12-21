@@ -81,8 +81,10 @@ No necesita proyecto propio: es el mismo despliegue de `apps/web`. Variables:
 
 - `FIREBASE_SERVICE_ACCOUNT` — la que ya existe. Colecciones con prefijo `crm_`
   en `qeb-ooh-e4d1f`.
-- `FIREBASE_STORAGE_BUCKET` — **nueva**, Cloud Storage para adjuntos (carpeta
-  `crm/`). Sin ella todo funciona salvo subir adjuntos.
+- `FIREBASE_STORAGE_BUCKET` — opcional. Sin ella los adjuntos van al bucket por
+  defecto del proyecto (`{proyecto}.firebasestorage.app` o `.appspot.com`, el
+  que exista), carpeta `crm/`. Si Storage no está activado en Firebase, todo
+  funciona salvo subir adjuntos, y la pantalla lo dice.
 - `CRM_SECRETO` — opcional. Sin ella las sesiones se firman con
   `QEB_CLAVE_PROPUESTAS`, así que rotar esa clave cierra también las sesiones
   del CRM.

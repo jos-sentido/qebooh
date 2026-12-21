@@ -31,7 +31,15 @@ export async function POST(req: Request) {
     const id = nuevoId();
     const nombre = valor.name.replace(/[/\\]/g, "_");
     const ruta = `${prospectoId}/${id}`;
-    await archivos().guardar(ruta, Buffer.from(await valor.arrayBuffer()), valor.type || "application/octet-stream");
+    try {
+      await archivos().guardar(ruta, Buffer.from(await valor.arrayBuffer()), valor.type || "application/octet-stream");
+    } catch (error) {
+      console.error("[crm] No se pudo guardar el adjunto:", error);
+      return NextResponse.json(
+        { error: "No se pudo guardar el archivo: el almacenamiento de adjuntos no está disponible." },
+        { status: 503 },
+      );
+    }
     const adjunto: Adjunto = {
       id,
       prospectoId,

@@ -25,7 +25,7 @@ export function db(): Almacen {
 export function archivos(): Archivos {
   if (!global.__crmArchivos) {
     global.__crmArchivos =
-      firebaseConfigurado() && process.env.FIREBASE_STORAGE_BUCKET
+      firebaseConfigurado()
         ? new ArchivosStorage()
         : new ArchivosLocales();
   }
