@@ -39,7 +39,8 @@ function responsable(asesor: string, usuarios: Usuario[], porDefecto: string): s
   return (exacto ?? parcial)?.id ?? porDefecto;
 }
 
-function notasDesde(r: Registro): string {
+/** Texto que la importación anterior copiaba en "Notas comerciales"; sirve para reconocerlo. */
+export function notasDesde(r: Registro): string {
   const lineas = [
     r.licencia && r.licencia !== "Por definir" ? `Licencia de interés: ${r.licencia}` : "",
     r.inventario ? `Inventario aproximado: ${r.inventario} caras` : "",
@@ -82,13 +83,14 @@ function aProspecto(r: Registro, etapa: Etapa, orden: number, responsableId: str
       formatos: [...r.formatos, r.otrosFormatos].filter(Boolean).join(", "),
       periodoVenta: "",
       condicionesPago: "",
-      notas: notasDesde(r),
+      // El texto libre va a la bitácora, no a los detalles (ver más abajo).
+      notas: "",
     },
     creadoPor: responsableId,
     creado: r.creado,
     actualizado: ahora(),
     cerrado: null,
-    origen: { presentacion: r.id },
+    origen: { presentacion: r.id, notas: r.notas.trim() },
   };
 }
 
@@ -106,7 +108,9 @@ export async function sincronizarPresentacion(): Promise<number> {
   }
   if (registros.length === 0) return 0;
 
-  const existentes = new Set((await db().listar("prospectos")).map((p) => p.id));
+  const guardados = await db().listar("prospectos");
+  const existentes = new Set(guardados.map((p) => p.id));
+  await traerNotasEditadas(registros, guardados);
   const nuevos = registros.filter((r) => !existentes.has(idDesdeRegistro(r.id)));
   if (nuevos.length === 0) return 0;
 
@@ -136,8 +140,50 @@ export async function sincronizarPresentacion(): Promise<number> {
       creado: ahora(),
     };
     await db().guardar("notas", nota);
+    if (r.notas.trim()) {
+      const junta: Nota = {
+        id: `n-junta-${idDesdeRegistro(r.id)}`,
+        prospectoId: idDesdeRegistro(r.id),
+        tipo: "nota",
+        texto: `Notas de la junta (presentación):\n${r.notas.trim()}`,
+        autorId: resp,
+        creado: r.creado,
+      };
+      await db().guardar("notas", junta);
+    }
   }
   return nuevos.length;
+}
+
+/**
+ * Si las notas de la junta cambiaron en la presentación después de entrar al
+ * CRM, el texto nuevo se agrega a la bitácora (sin tocar lo anterior).
+ */
+async function traerNotasEditadas(registros: Registro[], guardados: Prospecto[]): Promise<void> {
+  const porRegistro = new Map(registros.map((r) => [r.id, r]));
+  for (const p of guardados) {
+    const r = p.origen && porRegistro.get(p.origen.presentacion);
+    if (!p.origen || !r) continue;
+    const actuales = r.notas.trim();
+    // Prospectos importados antes de llevar esta cuenta: lo de hoy es la base.
+    if (p.origen.notas === undefined) {
+      await db().actualizar("prospectos", p.id, { origen: { ...p.origen, notas: actuales } });
+      continue;
+    }
+    if (actuales === p.origen.notas) continue;
+    if (actuales) {
+      const nota: Nota = {
+        id: `n-junta-${p.id}-${r.actualizado}`,
+        prospectoId: p.id,
+        tipo: "nota",
+        texto: `Notas de la junta actualizadas en la presentación:\n${actuales}`,
+        autorId: p.responsableId,
+        creado: r.actualizado,
+      };
+      await db().guardar("notas", nota);
+    }
+    await db().actualizar("prospectos", p.id, { origen: { ...p.origen, notas: actuales } });
+  }
 }
 
 /** Registro vivo de la presentación para la ficha del prospecto (puede haber cambiado desde que entró). */
@@ -148,5 +194,52 @@ export async function registroDe(p: Prospecto): Promise<Registro | null> {
     return (await registroPresentacion().listar()).find((r) => r.id === id) ?? null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * "Notas comerciales" dejó de existir como campo: todo el texto libre vive en la
+ * bitácora. Lo que ya estaba escrito ahí se pasa a la bitácora como una nota con
+ * la fecha de creación del prospecto, y sólo después se vacía el campo, así que
+ * no se pierde nada. Es idempotente (id fijo) y no hace nada si ya se movió.
+ *
+ * Si el texto es exactamente el resumen que generaba la importación (licencia,
+ * inventario, afinidad + notas de la junta), sólo se pasan las notas de la
+ * junta: lo demás sigue a la vista en "Registro de la presentación".
+ */
+export async function moverNotasComerciales(lista: Prospecto[]): Promise<void> {
+  const pendientes = lista.filter((p) => p.detalles.notas?.trim());
+  if (pendientes.length === 0) return;
+
+  let registros: Registro[] = [];
+  if (pendientes.some((p) => p.origen)) {
+    try {
+      registros = await registroPresentacion().listar();
+    } catch {
+      registros = [];
+    }
+  }
+
+  for (const p of pendientes) {
+    let texto = p.detalles.notas.trim();
+    let titulo = "Notas comerciales";
+    const r = p.origen ? registros.find((x) => x.id === p.origen?.presentacion) : undefined;
+    if (r && texto === notasDesde(r).trim()) {
+      texto = r.notas.trim();
+      titulo = "Notas de la junta (presentación)";
+    }
+    if (texto) {
+      const nota: Nota = {
+        id: `n-comerciales-${p.id}`,
+        prospectoId: p.id,
+        tipo: "nota",
+        texto: `${titulo}:\n${texto}`,
+        autorId: p.creadoPor,
+        creado: p.creado,
+      };
+      await db().guardar("notas", nota);
+    }
+    await db().actualizar("prospectos", p.id, { detalles: { ...p.detalles, notas: "" } });
+    p.detalles = { ...p.detalles, notas: "" };
   }
 }

@@ -35,3 +35,11 @@ dialog::backdrop {
   background: rgb(5 5 15 / 0.7);
   backdrop-filter: blur(2px);
 }
+
+/* Barras que se desplazan de lado (etapas, pestañas) sin la barra de scroll. */
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}

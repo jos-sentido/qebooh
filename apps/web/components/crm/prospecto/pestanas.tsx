@@ -8,7 +8,7 @@ export function Pestanas({ pestanas }: { pestanas: { id: string; titulo: string;
   const [activa, setActiva] = useState(pestanas[0]?.id);
   return (
     <div>
-      <div role="tablist" className="mb-5 flex gap-1 overflow-x-auto border-b border-borde">
+      <div role="tablist" className="sin-barra mb-4 flex gap-1 overflow-x-auto border-b border-borde">
         {pestanas.map((p) => (
           <button
             key={p.id}
@@ -16,7 +16,7 @@ export function Pestanas({ pestanas }: { pestanas: { id: string; titulo: string;
             aria-selected={activa === p.id}
             onClick={() => setActiva(p.id)}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors",
+              "-mb-px border-b-2 px-2.5 py-2 text-sm whitespace-nowrap transition-colors",
               activa === p.id ? "border-marca-400 text-titulo" : "border-transparent text-texto-tenue hover:text-texto",
             )}
           >

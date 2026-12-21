@@ -123,6 +123,17 @@ export function limpiar(datos: unknown): Entrada | null {
   };
 }
 
+/**
+ * Un guardado sin dolores marcados no borra el diagnóstico anterior. Pasaba al
+ * volver a guardar desde un borrador recuperado o una presentación recién
+ * abierta: el precalificador estaba vacío y la afinidad quedaba en 0%.
+ */
+function conservarDiagnostico(entrada: Entrada, previo: Diagnostico | null | undefined): Entrada {
+  const vacio = !entrada.diagnostico || entrada.diagnostico.marcados.length === 0;
+  if (vacio && previo && previo.marcados?.length) return { ...entrada, diagnostico: previo };
+  return entrada;
+}
+
 interface Registro {
   listar(): Promise<Prospecto[]>;
   guardar(id: string | null, entrada: Entrada): Promise<Prospecto>;
@@ -140,7 +151,7 @@ class RegistroMemoria implements Registro {
     const ahora = new Date().toISOString();
     const previo = id ? this.datos.get(id) : undefined;
     const p: Prospecto = {
-      ...entrada,
+      ...conservarDiagnostico(entrada, previo?.diagnostico),
       id: previo?.id ?? crypto.randomUUID(),
       creado: previo?.creado ?? ahora,
       actualizado: ahora,
@@ -170,8 +181,9 @@ class RegistroFirestore implements Registro {
     // vez de fallar: lo que se llenó en la junta no se pierde.
     const previo = await ref.get();
     const creado = previo.exists ? String(previo.data()?.["creado"] ?? ahora) : ahora;
-    await ref.set({ ...entrada, creado, actualizado: ahora, marca: FieldValue.serverTimestamp() });
-    return { ...entrada, id: ref.id, creado, actualizado: ahora };
+    const datos = conservarDiagnostico(entrada, previo.data()?.["diagnostico"] as Diagnostico | null | undefined);
+    await ref.set({ ...datos, creado, actualizado: ahora, marca: FieldValue.serverTimestamp() });
+    return { ...datos, id: ref.id, creado, actualizado: ahora };
   }
 }
 

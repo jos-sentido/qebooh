@@ -5,7 +5,7 @@ import { Tablero } from "@/components/crm/tablero";
 import { Avatar, Insignia, Vacio } from "@/components/crm/ui";
 import { etapas as leerEtapas, ponderado, usuarios as leerUsuarios } from "@/lib/crm/crm";
 import { db } from "@/lib/crm/datos";
-import { sincronizarPresentacion } from "@/lib/crm/presentacion";
+import { moverNotasComerciales, sincronizarPresentacion } from "@/lib/crm/presentacion";
 import { ETIQUETA_ESTATUS, dinero, fecha } from "@/lib/crm/formato";
 import { requerirUsuario } from "@/lib/crm/sesion";
 import type { Estatus } from "@/lib/crm/tipos";
@@ -27,6 +27,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
     db().listar("prospectos"),
     db().listar("actividades"),
   ]);
+  await moverNotasComerciales(guardados);
   const archivados = guardados.filter((p) => p.archivado);
   const todos = guardados.filter((p) => !p.archivado);
   const porUsuario = new Map(usuarios.map((u) => [u.id, u]));

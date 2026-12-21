@@ -2752,7 +2752,8 @@ document.getElementById("ladoDer").onclick = e=>{ e.stopPropagation(); go(cur+1)
   }
   function guardaBorrador(){
     sucio = true; pon("Cambios sin guardar");
-    mem.set(BORRADOR, JSON.stringify({ id: actual ? actual.id : null, datos: leer() }));
+    const g = window.qebBusca ? window.qebBusca() : null;
+    mem.set(BORRADOR, JSON.stringify({ id: actual ? actual.id : null, datos: leer(), marcados: g ? g.marcados : [] }));
   }
 
   function abre(){
@@ -2811,9 +2812,14 @@ document.getElementById("ladoDer").onclick = e=>{ e.stopPropagation(); go(cur+1)
       const b = mem.get(BORRADOR);
       if(b){
         try {
-          const { id, datos } = JSON.parse(b);
+          const { id, datos, marcados } = JSON.parse(b);
           actual = lista.find(p => p.id === id) || null;
-          llenar(datos); sucio = true; pon("Borrador recuperado, sin guardar");
+          llenar(datos);
+          // Los dolores también vuelven: sin esto el siguiente guardado mandaba
+          // el precalificador vacío y la afinidad quedaba en 0%.
+          const fijos = marcados && marcados.length ? marcados : (actual && actual.diagnostico ? actual.diagnostico.marcados : []);
+          if(window.qebBuscaFijar) window.qebBuscaFijar(fijos);
+          pintaDiag(); sucio = true; pon("Borrador recuperado, sin guardar");
         } catch(e){ llenar({}); }
       } else llenar({});
       pintaLista();

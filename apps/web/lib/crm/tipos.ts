@@ -94,8 +94,12 @@ export type Prospecto = {
    * historia se conserva y un admin lo puede restaurar.
    */
   archivado?: boolean;
-  /** Si entró desde el registro de la presentación, el id de ese registro. */
-  origen?: { presentacion: string };
+  /**
+   * Si entró desde el registro de la presentación: el id de ese registro y las
+   * últimas notas de la junta que ya pasaron a la bitácora (para detectar
+   * cambios hechos después en la presentación).
+   */
+  origen?: { presentacion: string; notas?: string };
 };
 
 export type TipoActividad = "tarea" | "llamada" | "correo" | "whatsapp" | "seguimiento";
