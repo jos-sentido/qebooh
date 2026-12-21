@@ -175,6 +175,7 @@ y **pnpm 10** (`corepack enable`).
 apps/
   web/            Las tres secciones + sistema de publicaciones
   sitio/          Sitio público qeb.mx (marketing, blog, contacto)
+  crm/            CRM comercial interno (pipeline, actividades, calendario)
 packages/
   ui/             Sistema de diseño: tokens y componentes compartidos
   config/         Configuraciones base de TypeScript

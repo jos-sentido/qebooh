@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@import "@qebooh/ui/styles.css";
+
+@source "../../../packages/ui/src";
+
+/* Controles de formulario del CRM: densos, oscuros, con foco visible. */
+@layer components {
+  .campo {
+    @apply h-9 w-full rounded-lg border border-borde bg-fondo px-3 text-sm text-texto placeholder:text-texto-tenue/60 focus:border-marca-400 focus:outline-none;
+  }
+  textarea.campo {
+    @apply h-auto py-2;
+  }
+  .etiqueta {
+    @apply mb-1 block text-xs font-medium text-texto-tenue;
+  }
+  .boton {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-marca-500 px-4 text-sm font-medium text-white transition-colors hover:bg-marca-400 disabled:opacity-50;
+  }
+  .boton-sec {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-borde px-3 text-sm text-texto transition-colors hover:border-marca-500 hover:bg-superficie-alta disabled:opacity-50;
+  }
+  .boton-chico {
+    @apply inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-texto-tenue transition-colors hover:bg-superficie-alta hover:text-texto;
+  }
+  .tarjeta {
+    @apply rounded-xl border border-borde bg-superficie;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(5 5 15 / 0.7);
+  backdrop-filter: blur(2px);
+}
