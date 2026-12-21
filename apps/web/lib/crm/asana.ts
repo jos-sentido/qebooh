@@ -103,6 +103,22 @@ function vencimiento(iso: string | null): { due_at?: string; due_on?: string } {
 
 const PRIORIDAD: Record<Actividad["prioridad"], string> = { alta: "Alta", media: "Media", baja: "Baja" };
 
+/** Nombre, notas y fecha de la tarea a partir de la actividad (al crear y al editar). */
+function cuerpoTarea(a: Actividad, p: Prospecto) {
+  const notas = [
+    a.descripcion || null,
+    a.descripcion ? "" : null,
+    `Prospecto: ${p.empresa}${p.contacto ? ` (${p.contacto})` : ""}`,
+    `Prioridad: ${PRIORIDAD[a.prioridad]}`,
+    `Ficha en el CRM: ${URL_CRM}/prospectos/${p.id}`,
+    "",
+    "Creada desde el CRM de QEB. Los cambios hechos aquí no regresan al CRM.",
+  ]
+    .filter((l) => l !== null)
+    .join("\n");
+  return { name: `${a.titulo} · ${p.empresa}`, notes: notas };
+}
+
 /**
  * Crea la tarea espejo. Devuelve los cambios a guardar en la actividad; nunca
  * lanza: si algo falla, la marca como pendiente.
@@ -117,35 +133,50 @@ export async function crearEnAsana(
   if (!ajuste) return null;
   try {
     const assignee = await asignadoPorCorreo(ajuste.workspaceGid, correoAsignado);
-    const notas = [
-      a.descripcion,
-      "",
-      `Prospecto: ${p.empresa}${p.contacto ? ` (${p.contacto})` : ""}`,
-      `Prioridad: ${PRIORIDAD[a.prioridad]}`,
-      `Ficha en el CRM: ${URL_CRM}/prospectos/${p.id}`,
-      "",
-      "Creada desde el CRM de QEB. Los cambios hechos aquí no regresan al CRM.",
-    ]
-      .filter((l, i) => i > 0 || l)
-      .join("\n");
     const tarea = await llamar<{ gid: string; permalink_url: string }>("/tasks?opt_fields=permalink_url", {
       method: "POST",
       body: {
-        name: `${a.titulo} · ${p.empresa}`,
-        notes: notas,
-        // En el proyecto acordado, a la sección «Prospeccion»; en otro, a su primera sección.
-        ...(ajuste.proyectoGid === PROYECTO_PREDETERMINADO.proyectoGid
-          ? { memberships: [{ project: ajuste.proyectoGid, section: SECCION_PREDETERMINADA }] }
-          : { projects: [ajuste.proyectoGid] }),
+        ...cuerpoTarea(a, p),
+        projects: [ajuste.proyectoGid],
         ...(assignee ? { assignee } : {}),
         ...vencimiento(a.vence),
         ...(a.completada ? { completed: true } : {}),
       },
     });
+    // En el proyecto acordado va a la sección «Prospeccion». Si esto falla la
+    // tarea ya existe (en la primera sección), así que no se marca pendiente.
+    if (ajuste.proyectoGid === PROYECTO_PREDETERMINADO.proyectoGid) {
+      await llamar(`/sections/${SECCION_PREDETERMINADA}/addTask`, { method: "POST", body: { task: tarea.gid } }).catch(
+        (error) => console.error("[crm] La tarea se creó pero no se pudo mover de sección:", error),
+      );
+    }
     return { asana: { gid: tarea.gid, url: tarea.permalink_url }, asanaPendiente: false };
   } catch (error) {
     console.error("[crm] No se pudo crear la tarea en Asana:", error);
     return { asanaPendiente: true };
+  }
+}
+
+/** Refleja una edición (título, detalle, fecha, responsable). Devuelve si quedó pendiente. */
+export async function editarEnAsana(a: Actividad, p: Prospecto, correoAsignado: string): Promise<boolean> {
+  if (!asanaConfigurado() || !a.asana) return false;
+  const ajuste = await ajusteAsana();
+  try {
+    const assignee = ajuste ? await asignadoPorCorreo(ajuste.workspaceGid, correoAsignado) : undefined;
+    const fecha = vencimiento(a.vence);
+    await llamar(`/tasks/${a.asana.gid}`, {
+      method: "PUT",
+      body: {
+        ...cuerpoTarea(a, p),
+        assignee: assignee ?? null,
+        ...(fecha.due_at ? { due_at: fecha.due_at } : fecha.due_on ? { due_on: fecha.due_on } : { due_on: null }),
+        completed: a.completada,
+      },
+    });
+    return false;
+  } catch (error) {
+    console.error("[crm] No se pudo editar la tarea en Asana:", error);
+    return true;
   }
 }
 

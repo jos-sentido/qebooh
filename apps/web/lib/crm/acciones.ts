@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ajusteAsana, avisarCancelacionEnAsana, completarEnAsana, crearEnAsana, proyectosAsana } from "./asana";
+import { ajusteAsana, avisarCancelacionEnAsana, completarEnAsana, crearEnAsana, editarEnAsana, proyectosAsana } from "./asana";
 import { archivos, db } from "./datos";
 import { anotarSistema, etapas, hayUsuarios, puedeEditar } from "./crm";
 import { COLORES_USUARIO, ETIQUETA_ESTATUS, ahora, dinero, fecha, nuevoId } from "./formato";
@@ -484,6 +484,44 @@ export async function crearActividad(f: FormData): Promise<void> {
   refrescar(p.id);
 }
 
+/**
+ * Edita una actividad. Pueden hacerlo quienes editan el prospecto y la persona
+ * a la que está asignada. Si tiene tarea en Asana, la actualiza; si nunca llegó
+ * a Asana, aprovecha para crearla.
+ */
+export async function editarActividad(_: Resultado, f: FormData): Promise<Resultado> {
+  const usuario = await requerirUsuario();
+  const a = await db().obtener("actividades", texto(f, "id"));
+  if (!a) return { error: "La actividad ya no existe." };
+  const p = await db().obtener("prospectos", a.prospectoId);
+  if (!p) return { error: "El prospecto ya no existe." };
+  if (!puedeEditar(p, usuario) && a.asignadoId !== usuario.id) return { error: "No puedes editar esta actividad." };
+  const titulo = texto(f, "titulo");
+  if (!titulo) return { error: "Escribe el título." };
+  const vence = texto(f, "vence");
+  const prioridad = texto(f, "prioridad");
+  const cambios: Partial<Actividad> = {
+    titulo,
+    tipo: (texto(f, "tipo") || a.tipo) as TipoActividad,
+    descripcion: texto(f, "descripcion"),
+    asignadoId: texto(f, "asignadoId") || a.asignadoId,
+    vence: vence ? new Date(vence).toISOString() : null,
+    prioridad: prioridad === "alta" || prioridad === "baja" ? prioridad : "media",
+  };
+  const nueva = { ...a, ...cambios };
+  await db().actualizar("actividades", a.id, cambios);
+  const asignado = await db().obtener("usuarios", nueva.asignadoId);
+  if (nueva.asana) {
+    const pendiente = await editarEnAsana(nueva, p, asignado?.correo ?? "");
+    if (pendiente !== Boolean(a.asanaPendiente)) await db().actualizar("actividades", a.id, { asanaPendiente: pendiente });
+  } else if (a.asanaPendiente) {
+    const espejo = await crearEnAsana(nueva, p, asignado?.correo ?? "");
+    if (espejo) await db().actualizar("actividades", a.id, espejo);
+  }
+  refrescar(p.id);
+  return { ok: "Actividad guardada." };
+}
+
 export async function alternarActividad(id: string): Promise<void> {
   const usuario = await requerirUsuario();
   const a = await db().obtener("actividades", id);
@@ -656,7 +694,10 @@ export async function reintentarAsana(_: Resultado): Promise<Resultado> {
   let listas = 0;
   for (const a of pendientes) {
     if (a.asana) {
-      const sigue = await completarEnAsana(a);
+      // Manda todo de nuevo (título, fecha, responsable y completada).
+      const pr = await db().obtener("prospectos", a.prospectoId);
+      const asig = await db().obtener("usuarios", a.asignadoId);
+      const sigue = pr ? await editarEnAsana(a, pr, asig?.correo ?? "") : await completarEnAsana(a);
       if (!sigue) {
         await db().actualizar("actividades", a.id, { asanaPendiente: false });
         listas++;

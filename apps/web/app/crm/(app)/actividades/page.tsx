@@ -84,7 +84,7 @@ export default async function PaginaActividades({ searchParams }: { searchParams
               </h2>
               <ul className="tarjeta divide-y divide-borde/60">
                 {lista.map((a) => (
-                  <FilaActividad key={a.id} a={a} usuarios={porUsuario} prospecto={porProspecto.get(a.prospectoId)} />
+                  <FilaActividad key={a.id} a={a} usuarios={porUsuario} prospecto={porProspecto.get(a.prospectoId)} editable />
                 ))}
               </ul>
             </section>
@@ -95,7 +95,7 @@ export default async function PaginaActividades({ searchParams }: { searchParams
             <h2 className="mb-2 text-sm font-semibold text-texto-tenue">Completadas recientemente</h2>
             <ul className="tarjeta divide-y divide-borde/60">
               {recientes.map((a) => (
-                <FilaActividad key={a.id} a={a} usuarios={porUsuario} prospecto={porProspecto.get(a.prospectoId)} />
+                <FilaActividad key={a.id} a={a} usuarios={porUsuario} prospecto={porProspecto.get(a.prospectoId)} editable />
               ))}
             </ul>
           </section>
