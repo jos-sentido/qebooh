@@ -95,7 +95,19 @@ export function EditarUsuario({ u, esYo }: { u: UsuarioPublico; esYo: boolean })
 }
 
 export function EditorEtapas({ etapas }: { etapas: Etapa[] }) {
-  const [filas, setFilas] = useState(etapas.map((e) => ({ ...e })));
+  // `clave` estable por fila: con el índice, React mezclaba los campos al
+  // reordenar. Cuando llegan etapas guardadas distintas (después de guardar o
+  // borrar), las filas se toman de nuevo de ahí: sin esto el formulario se
+  // quedaba con los valores viejos y parecía que no se había guardado.
+  const firma = etapas.map((e) => `${e.id}:${e.nombre}:${e.probabilidad}`).join("|");
+  const desde = () => etapas.map((e) => ({ ...e, clave: e.id }));
+  const [filas, setFilas] = useState(desde);
+  const [firmaVista, setFirmaVista] = useState(firma);
+  if (firma !== firmaVista) {
+    setFirmaVista(firma);
+    setFilas(desde());
+  }
+  const [estado, accion] = useActionState(guardarEtapas, undefined);
   const mover = (i: number, d: number) =>
     setFilas((f) => {
       const n = [...f];
@@ -103,27 +115,37 @@ export function EditorEtapas({ etapas }: { etapas: Etapa[] }) {
       n.splice(i + d, 0, x!);
       return n;
     });
+  const cambiar = (i: number, campo: "nombre" | "probabilidad", valor: string) =>
+    setFilas((f) => f.map((x, k) => (k === i ? { ...x, [campo]: campo === "nombre" ? valor : Number(valor) } : x)));
   return (
     <div className="space-y-3">
-      <form action={guardarEtapas} className="space-y-2">
+      <form action={accion} className="space-y-2">
         {filas.map((e, i) => (
-          <div key={e.id + i} className="flex items-center gap-2">
+          <div key={e.clave} className="flex items-center gap-2">
             <input type="hidden" name="id" value={e.id} />
             <div className="flex flex-col">
-              <button type="button" disabled={i === 0} onClick={() => mover(i, -1)} className="boton-chico h-4 disabled:opacity-20">▲</button>
-              <button type="button" disabled={i === filas.length - 1} onClick={() => mover(i, 1)} className="boton-chico h-4 disabled:opacity-20">▼</button>
+              <button type="button" disabled={i === 0} onClick={() => mover(i, -1)} className="boton-chico h-4 disabled:opacity-20" aria-label="Subir">▲</button>
+              <button type="button" disabled={i === filas.length - 1} onClick={() => mover(i, 1)} className="boton-chico h-4 disabled:opacity-20" aria-label="Bajar">▼</button>
             </div>
-            <input name="nombre" defaultValue={e.nombre} required className="campo" />
-            <input name="probabilidad" type="number" min={0} max={100} defaultValue={e.probabilidad} className="campo w-24" aria-label="Probabilidad" />
+            <input name="nombre" value={e.nombre} onChange={(ev) => cambiar(i, "nombre", ev.target.value)} required={e.id !== "nueva"} placeholder="Nombre de la etapa" className="campo" />
+            <input name="probabilidad" type="number" min={0} max={100} value={e.probabilidad} onChange={(ev) => cambiar(i, "probabilidad", ev.target.value)} className="campo w-24" aria-label="Probabilidad" />
             <span className="text-xs text-texto-tenue">%</span>
           </div>
         ))}
-        <div className="flex gap-2 pt-2">
-          <button type="button" className="boton-sec" onClick={() => setFilas((f) => [...f, { id: "nueva", nombre: "", orden: f.length, probabilidad: 50 }])}>
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <button
+            type="button"
+            className="boton-sec"
+            onClick={() => setFilas((f) => [...f, { id: "nueva", clave: `nueva-${f.length}-${Date.now()}`, nombre: "", orden: f.length, probabilidad: 50 }])}
+          >
             + Etapa
           </button>
           <Enviar>Guardar etapas</Enviar>
+          <Mensaje estado={estado} />
         </div>
+        <p className="text-xs text-texto-tenue">
+          Al cambiar el % de una etapa, sus prospectos abiertos toman el nuevo, salvo los que tienen la probabilidad ajustada a mano.
+        </p>
       </form>
       {etapas.length > 1 && (
         <div className="border-t border-borde pt-3">

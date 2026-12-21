@@ -156,17 +156,36 @@ export async function cambiarMiClave(_: Resultado, f: FormData): Promise<Resulta
 
 // --- Etapas -------------------------------------------------------------------
 
-export async function guardarEtapas(f: FormData): Promise<void> {
-  await requerirAdmin();
-  const ids = lista(f, "id");
-  for (const [i, id] of ids.entries()) {
-    const nombre = String(f.getAll("nombre")[i] ?? "").trim();
-    const probabilidad = Math.min(100, Math.max(0, Number(f.getAll("probabilidad")[i] ?? 0)));
-    if (!nombre) continue;
-    if (id === "nueva") await db().guardar("etapas", { id: nuevoId(), nombre, orden: i, probabilidad });
-    else await db().actualizar("etapas", id, { nombre, orden: i, probabilidad });
+export async function guardarEtapas(_: Resultado, f: FormData): Promise<Resultado> {
+  try {
+    await requerirAdmin();
+    const ids = lista(f, "id");
+    const nombres = f.getAll("nombre").map((x) => String(x).trim());
+    if (nombres.some((n, i) => !n && ids[i] !== "nueva")) return { error: "Cada etapa necesita un nombre." };
+    const antes = new Map((await etapas()).map((e) => [e.id, e]));
+    for (const [i, id] of ids.entries()) {
+      const nombre = nombres[i] ?? "";
+      const probabilidad = Math.min(100, Math.max(0, Math.round(Number(f.getAll("probabilidad")[i] ?? 0))));
+      if (!nombre) continue;
+      if (id === "nueva") {
+        await db().guardar("etapas", { id: nuevoId(), nombre, orden: i, probabilidad });
+        continue;
+      }
+      await db().actualizar("etapas", id, { nombre, orden: i, probabilidad });
+      // Si cambió el % de la etapa, los prospectos abiertos que siguen a la
+      // etapa (no ajustados a mano) toman el nuevo.
+      if (antes.get(id)?.probabilidad !== probabilidad) {
+        for (const p of await db().donde("prospectos", "etapaId", id)) {
+          if (p.estatus !== "abierto" || p.detalles.probabilidadManual) continue;
+          await db().actualizar("prospectos", p.id, { detalles: { ...p.detalles, probabilidad } });
+        }
+      }
+    }
+    refrescar();
+    return { ok: "Etapas guardadas." };
+  } catch (e) {
+    return { error: (e as Error).message };
   }
-  refrescar();
 }
 
 export async function borrarEtapa(f: FormData): Promise<void> {
