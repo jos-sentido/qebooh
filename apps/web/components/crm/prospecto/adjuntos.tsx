@@ -6,7 +6,7 @@ import { cn } from "@qebooh/ui";
 import { borrarAdjunto } from "@/lib/crm/acciones";
 import { fecha, tamanoArchivo } from "@/lib/crm/formato";
 import type { Adjunto, UsuarioPublico } from "@/lib/crm/tipos";
-import { Avatar, Vacio } from "../ui";
+import { Avatar, BotonForm, Vacio } from "../ui";
 
 const VISIBLES = /^(image\/|application\/pdf|text\/)/;
 
@@ -92,9 +92,9 @@ export function Adjuntos({
               {editable && (
                 <form action={borrarAdjunto}>
                   <input type="hidden" name="id" value={a.id} />
-                  <button className="boton-chico" onClick={(e) => !confirm(`¿Eliminar «${a.nombre}»?`) && e.preventDefault()}>
+                  <BotonForm className="boton-chico" confirmar={`¿Eliminar «${a.nombre}»?`} aria-label="Eliminar adjunto">
                     ✕
-                  </button>
+                  </BotonForm>
                 </form>
               )}
             </li>

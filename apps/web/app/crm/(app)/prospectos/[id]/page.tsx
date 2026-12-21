@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ActividadesProspecto } from "@/components/crm/actividades";
 import { Adjuntos } from "@/components/crm/prospecto/adjuntos";
@@ -8,7 +9,7 @@ import { Pestanas } from "@/components/crm/prospecto/pestanas";
 import { RegistroPresentacion } from "@/components/crm/prospecto/registro";
 import { Resumen } from "@/components/crm/prospecto/resumen";
 import { ReunionesProspecto } from "@/components/crm/reuniones";
-import { BotonConfirmar } from "@/components/crm/ui";
+import { BotonConfirmar, BotonForm } from "@/components/crm/ui";
 import { archivarProspecto, restaurarProspecto } from "@/lib/crm/acciones";
 import { etapas as leerEtapas, puedeEditar, usuarios as leerUsuarios } from "@/lib/crm/crm";
 import { db } from "@/lib/crm/datos";
@@ -16,30 +17,33 @@ import { fecha } from "@/lib/crm/formato";
 import { moverNotasComerciales, registroDe, repararNotasJunta } from "@/lib/crm/presentacion";
 import { requerirUsuario } from "@/lib/crm/sesion";
 
+// Metadatos y página leen el mismo prospecto: una sola lectura por petición.
+const leerProspecto = cache((id: string) => db().obtener("prospectos", id));
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const p = await db().obtener("prospectos", (await params).id);
+  const p = await leerProspecto((await params).id);
   return { title: p?.empresa ?? "Prospecto" };
 }
 
 export default async function PaginaProspecto({ params }: { params: Promise<{ id: string }> }) {
-  const usuario = await requerirUsuario();
   const { id } = await params;
-  const p = await db().obtener("prospectos", id);
-  if (!p) notFound();
-  // Antes de leer la bitácora: lo que quedara en "Notas comerciales" pasa a ella.
-  await moverNotasComerciales([p]);
-  const registro = await registroDe(p);
-  // Notas de la junta que entraron en un solo bloque: una nota por fecha.
-  await repararNotasJunta(p, registro);
-
-  const [etapas, usuarios, actividades, notas, adjuntos, reuniones] = await Promise.all([
+  // Todo lo que sólo necesita el id se lee a la vez; la bitácora va al final
+  // porque los arreglos de notas de abajo pueden escribir en ella.
+  const [usuario, p, etapas, usuarios, actividades, adjuntos, reuniones] = await Promise.all([
+    requerirUsuario(),
+    leerProspecto(id),
     leerEtapas(),
     leerUsuarios(),
     db().donde("actividades", "prospectoId", id),
-    db().donde("notas", "prospectoId", id),
     db().donde("adjuntos", "prospectoId", id),
     db().donde("reuniones", "prospectoId", id),
   ]);
+  if (!p) notFound();
+  // Antes de leer la bitácora: lo que quedara en "Notas comerciales" pasa a ella.
+  const [, registro] = await Promise.all([moverNotasComerciales([p]), registroDe(p)]);
+  // Notas de la junta que entraron en un solo bloque: una nota por fecha.
+  await repararNotasJunta(p, registro);
+  const notas = await db().donde("notas", "prospectoId", id);
   const editable = puedeEditar(p, usuario);
   const creador = usuarios.find((u) => u.id === p.creadoPor);
 
@@ -82,7 +86,7 @@ export default async function PaginaProspecto({ params }: { params: Promise<{ id
           {usuario.rol === "admin" && (
             <form action={restaurarProspecto}>
               <input type="hidden" name="id" value={id} />
-              <button className="boton-chico text-texto">Restaurar</button>
+              <BotonForm className="boton-chico text-texto">Restaurar</BotonForm>
             </form>
           )}
         </div>

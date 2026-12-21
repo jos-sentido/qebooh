@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import type React from "react";
 import { useFormStatus } from "react-dom";
 import { cn } from "@qebooh/ui";
 import { iniciales } from "@/lib/crm/formato";
@@ -33,11 +34,60 @@ export function Insignia({ children, color }: { children: ReactNode; color?: str
   );
 }
 
+/** Círculo que gira mientras algo se guarda o se carga. */
+export function Girando({ className }: { className?: string }) {
+  return <span aria-hidden className={cn("girando", className)} />;
+}
+
 export function Enviar({ children, className, secundario }: { children: ReactNode; className?: string; secundario?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={cn(secundario ? "boton-sec" : "boton", className)}>
-      {pending ? "Guardando…" : children}
+    <button type="submit" disabled={pending} aria-busy={pending} className={cn(secundario ? "boton-sec" : "boton", className)}>
+      {pending ? (
+        <>
+          <Girando /> Guardando…
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
+}
+
+/**
+ * Botón de un formulario de acción: mientras el servidor responde se
+ * deshabilita y muestra que está trabajando, para que no se le vuelva a dar
+ * clic pensando que no hizo nada. `confirmar` pide confirmación antes.
+ */
+export function BotonForm({
+  children,
+  className,
+  confirmar,
+  ...resto
+}: { children: ReactNode; className?: string; confirmar?: string } & Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "children" | "className"
+>) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      {...resto}
+      disabled={pending || resto.disabled}
+      aria-busy={pending}
+      className={cn(className, pending && "cursor-wait")}
+      onClick={(e) => {
+        if (confirmar && !confirm(confirmar)) e.preventDefault();
+        resto.onClick?.(e);
+      }}
+    >
+      {pending ? (
+        <>
+          <Girando /> <span className="opacity-70">{children}</span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
@@ -100,8 +150,8 @@ export function Vacio({ children }: { children: ReactNode }) {
 /** Botón de envío que pide confirmación antes de mandar el formulario. */
 export function BotonConfirmar({ pregunta, className, children }: { pregunta: string; className?: string; children: ReactNode }) {
   return (
-    <button className={className} onClick={(e) => !confirm(pregunta) && e.preventDefault()}>
+    <BotonForm confirmar={pregunta} className={className}>
       {children}
-    </button>
+    </BotonForm>
   );
 }

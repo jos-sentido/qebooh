@@ -43,3 +43,50 @@ dialog::backdrop {
 .sin-barra::-webkit-scrollbar {
   display: none;
 }
+
+/* Indicador de trabajo: círculo que gira junto al texto del botón. */
+.girando {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: girar 0.7s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation-duration: 2s;
+  }
+}
+
+/* Barra delgada arriba mientras se abre otra pantalla del CRM. */
+.barra-carga {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 2px;
+  overflow: hidden;
+}
+.barra-carga::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--color-marca-400, #a78bfa), transparent);
+  animation: barra 1s ease-in-out infinite;
+}
+@keyframes barra {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

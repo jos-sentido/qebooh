@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { actualizarProspecto, asignarEquipo, borrarContacto, guardarContacto } from "@/lib/crm/acciones";
 import type { Prospecto, UsuarioPublico } from "@/lib/crm/tipos";
-import { Avatar, Enviar, Mensaje } from "../ui";
+import { Avatar, BotonForm, Enviar, Mensaje } from "../ui";
 
 function Campo({ etiqueta, children, ancho }: { etiqueta: string; children: React.ReactNode; ancho?: boolean }) {
   return (
@@ -236,7 +236,7 @@ export function Contactos({ p, editable }: { p: Prospecto; editable: boolean }) 
                   <form action={borrarContacto} className="opacity-0 group-hover:opacity-100">
                     <input type="hidden" name="prospectoId" value={p.id} />
                     <input type="hidden" name="contactoId" value={c.id} />
-                    <button className="boton-chico">✕</button>
+                    <BotonForm className="boton-chico" aria-label="Quitar contacto">✕</BotonForm>
                   </form>
                 )}
               </div>

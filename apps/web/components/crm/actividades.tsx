@@ -6,7 +6,7 @@ import { cn } from "@qebooh/ui";
 import { alternarActividad, borrarActividad, crearActividad } from "@/lib/crm/acciones";
 import { TIPOS_ACTIVIDAD, fecha } from "@/lib/crm/formato";
 import type { Actividad, UsuarioPublico } from "@/lib/crm/tipos";
-import { Avatar, Enviar, Vacio } from "./ui";
+import { Avatar, BotonForm, Enviar, Vacio } from "./ui";
 
 const COLOR_PRIORIDAD = { alta: "text-red-300", media: "text-ambar", baja: "text-texto-tenue" } as const;
 
@@ -68,7 +68,7 @@ export function FilaActividad({
       {borrable && (
         <form action={borrarActividad} className="opacity-0 group-hover:opacity-100">
           <input type="hidden" name="id" value={a.id} />
-          <button className="boton-chico" aria-label="Borrar actividad">✕</button>
+          <BotonForm className="boton-chico" aria-label="Borrar actividad">✕</BotonForm>
         </form>
       )}
     </li>

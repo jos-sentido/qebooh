@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { cn } from "@qebooh/ui";
 import { estadoReunion, guardarReunion } from "@/lib/crm/acciones";
 import type { Reunion, UsuarioPublico } from "@/lib/crm/tipos";
-import { Avatar, Enviar, Insignia, Mensaje, Vacio } from "./ui";
+import { Avatar, BotonForm, Enviar, Insignia, Mensaje, Vacio } from "./ui";
 
 const PLATAFORMAS = ["Google Meet", "Zoom", "Microsoft Teams", "Jitsi Meet", "Otra"];
 
@@ -276,15 +276,15 @@ export function TarjetaReunion({
               <form action={estadoReunion}>
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="estado" value="realizada" />
-                <button className="boton-chico">Marcar realizada</button>
+                <BotonForm className="boton-chico">Marcar realizada</BotonForm>
               </form>
             )}
             <form action={estadoReunion}>
               <input type="hidden" name="id" value={r.id} />
               <input type="hidden" name="estado" value="cancelada" />
-              <button className="boton-chico" onClick={(e) => !confirm("¿Cancelar la reunión?") && e.preventDefault()}>
+              <BotonForm className="boton-chico" confirmar="¿Cancelar la reunión?">
                 Cancelar
-              </button>
+              </BotonForm>
             </form>
           </>
         )}

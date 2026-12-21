@@ -1,5 +1,4 @@
 import { Navegacion } from "@/components/crm/navegacion";
-import { prospectosVigentes } from "@/lib/crm/crm";
 import { db, persistente } from "@/lib/crm/datos";
 import { publico, requerirUsuario } from "@/lib/crm/sesion";
 
@@ -8,13 +7,14 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   const fin = new Date();
   fin.setHours(23, 59, 59, 999);
   // Pendientes para el contador del menú: vencidas o que vencen hoy.
-  const [mias, vigentes] = await Promise.all([
+  // Sólo se leen los archivados (pocos) para descontarlos, no todo el pipeline.
+  const [mias, archivados] = await Promise.all([
     db().donde("actividades", "asignadoId", usuario.id),
-    prospectosVigentes(),
+    db().donde("prospectos", "archivado", true),
   ]);
-  const ids = new Set(vigentes.map((p) => p.id));
+  const fuera = new Set(archivados.map((p) => p.id));
   const pendientes = mias.filter(
-    (a) => !a.completada && a.vence && new Date(a.vence) <= fin && ids.has(a.prospectoId),
+    (a) => !a.completada && a.vence && new Date(a.vence) <= fin && !fuera.has(a.prospectoId),
   ).length;
 
   return (

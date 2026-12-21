@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "./datos";
 import { ahora, nuevoId } from "./formato";
 import { publico } from "./sesion";
@@ -13,23 +14,25 @@ const ETAPAS_INICIALES: Omit<Etapa, "id">[] = [
   { nombre: "Negociación", orden: 4, probabilidad: 80 },
 ];
 
-export async function etapas(): Promise<Etapa[]> {
+// cache() sólo aplica al renderizar (una lectura por petición aunque varias
+// partes de la página las pidan); en acciones del servidor no guarda nada.
+export const etapas = cache(async function etapas(): Promise<Etapa[]> {
   let lista = await db().listar("etapas");
   if (lista.length === 0) {
     lista = ETAPAS_INICIALES.map((e) => ({ ...e, id: nuevoId() }));
     for (const e of lista) await db().guardar("etapas", e);
   }
   return lista.sort((a, b) => a.orden - b.orden);
-}
+});
 
 /** Prospectos que no están archivados: los que cuentan en pipeline, calendario y reportes. */
 export async function prospectosVigentes(): Promise<Prospecto[]> {
   return (await db().listar("prospectos")).filter((p) => !p.archivado);
 }
 
-export async function usuarios(): Promise<UsuarioPublico[]> {
+export const usuarios = cache(async function usuarios(): Promise<UsuarioPublico[]> {
   return (await db().listar("usuarios")).map(publico).sort((a, b) => a.nombre.localeCompare(b.nombre));
-}
+});
 
 export async function hayUsuarios(): Promise<boolean> {
   return (await db().listar("usuarios")).length > 0;

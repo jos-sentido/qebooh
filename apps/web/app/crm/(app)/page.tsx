@@ -5,7 +5,7 @@ import { Tablero } from "@/components/crm/tablero";
 import { Avatar, Insignia, Vacio } from "@/components/crm/ui";
 import { etapas as leerEtapas, ponderado, usuarios as leerUsuarios } from "@/lib/crm/crm";
 import { db } from "@/lib/crm/datos";
-import { moverNotasComerciales, sincronizarPresentacion } from "@/lib/crm/presentacion";
+import { leerRegistros, moverNotasComerciales, sincronizarPresentacion } from "@/lib/crm/presentacion";
 import { ETIQUETA_ESTATUS, dinero, fecha } from "@/lib/crm/formato";
 import { requerirUsuario } from "@/lib/crm/sesion";
 import type { Estatus } from "@/lib/crm/tipos";
@@ -19,14 +19,17 @@ const COLOR_ESTATUS: Record<Estatus, string> = { abierto: "#22d3ee", ganado: "#3
 export default async function Pipeline({ searchParams }: { searchParams: Promise<Filtros> }) {
   const usuario = await requerirUsuario();
   const filtros = await searchParams;
-  // Los prospectos que se registraron desde la presentación entran aquí.
-  await sincronizarPresentacion();
-  const [etapas, usuarios, guardados, actividades] = await Promise.all([
+  // Todo se lee en paralelo; luego los prospectos registrados desde la
+  // presentación entran aquí (y sólo si entró alguno se vuelve a leer la lista).
+  const [etapas, usuarios, leidos, actividades, registros] = await Promise.all([
     leerEtapas(),
     leerUsuarios(),
     db().listar("prospectos"),
     db().listar("actividades"),
+    leerRegistros(),
   ]);
+  const nuevos = await sincronizarPresentacion(registros, leidos);
+  const guardados = nuevos > 0 ? await db().listar("prospectos") : leidos;
   await moverNotasComerciales(guardados);
   const archivados = guardados.filter((p) => p.archivado);
   const todos = guardados.filter((p) => !p.archivado);

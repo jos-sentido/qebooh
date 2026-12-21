@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./datos";
@@ -69,7 +70,9 @@ export async function cerrarSesion(): Promise<void> {
   (await cookies()).delete({ name: COOKIE, path: "/crm" });
 }
 
-export async function usuarioActual(): Promise<Usuario | null> {
+// cache(): layout, página y metadatos la piden en la misma petición; así es una
+// sola lectura a la base en vez de tres.
+export const usuarioActual = cache(async function usuarioActual(): Promise<Usuario | null> {
   const valor = (await cookies()).get(COOKIE)?.value;
   if (!valor) return null;
   const [carga, firma] = valor.split(".");
@@ -89,7 +92,7 @@ export async function usuarioActual(): Promise<Usuario | null> {
   const usuario = await db().obtener("usuarios", datos.u);
   if (!usuario || !usuario.activo || usuario.versionSesion !== datos.v) return null;
   return usuario;
-}
+});
 
 /** Para páginas y acciones: sin sesión, a la pantalla de entrada. */
 export async function requerirUsuario(): Promise<Usuario> {

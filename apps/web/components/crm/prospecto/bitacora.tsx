@@ -5,7 +5,7 @@ import { cn } from "@qebooh/ui";
 import { borrarNota, crearNota } from "@/lib/crm/acciones";
 import { fecha, haceCuanto } from "@/lib/crm/formato";
 import type { Nota, UsuarioPublico } from "@/lib/crm/tipos";
-import { Avatar, Enviar, Vacio } from "../ui";
+import { Avatar, BotonForm, Enviar, Vacio } from "../ui";
 
 const ETIQUETA = { nota: "Nota", llamada: "Llamada", visita: "Visita", sistema: "Sistema" } as const;
 
@@ -84,9 +84,9 @@ export function Bitacora({
                       {(n.autorId === usuarioId || esAdmin) && (
                         <form action={borrarNota} className="ml-auto">
                           <input type="hidden" name="id" value={n.id} />
-                          <button className="boton-chico" onClick={(e) => !confirm("¿Borrar esta nota?") && e.preventDefault()}>
+                          <BotonForm className="boton-chico" confirmar="¿Borrar esta nota?">
                             Borrar
-                          </button>
+                          </BotonForm>
                         </form>
                       )}
                     </div>

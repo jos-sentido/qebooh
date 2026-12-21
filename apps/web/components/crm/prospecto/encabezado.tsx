@@ -5,7 +5,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { cambiarEstatus, editarCifra, moverProspecto } from "@/lib/crm/acciones";
 import { ETIQUETA_ESTATUS, dinero } from "@/lib/crm/formato";
 import type { Etapa, Prospecto } from "@/lib/crm/tipos";
-import { Enviar, Insignia, Modal } from "../ui";
+import { BotonForm, Enviar, Insignia, Modal } from "../ui";
 
 const COLOR = {
   abierto: "#22d3ee",
@@ -93,6 +93,7 @@ export function Encabezado({
 
   return (
     <header className="border-b border-borde bg-superficie/50 px-4 pt-4 pb-4 md:px-8">
+      {pendiente && <div className="barra-carga" />}
       <Link href="/crm" className="text-xs text-texto-tenue hover:text-texto">
         ← Pipeline
       </Link>
@@ -117,7 +118,7 @@ export function Encabezado({
 
       {/* Barra de etapas: clic para mover, como el pipeline de un CRM de ventas. */}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <ol className="sin-barra flex min-w-0 flex-1 overflow-x-auto rounded-lg border border-borde text-xs">
+        <ol aria-busy={pendiente} className={"sin-barra flex min-w-0 flex-1 overflow-x-auto rounded-lg border border-borde text-xs" + (pendiente ? " cursor-wait opacity-60" : "")}>
           {etapas.map((e, i) => (
             <li key={e.id} className="min-w-24 flex-1">
               <button
@@ -144,7 +145,7 @@ export function Encabezado({
                 <form action={cambiarEstatus}>
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="estatus" value="ganado" />
-                  <button className="boton w-full bg-emerald-600 hover:bg-emerald-500">Ganado</button>
+                  <BotonForm className="boton w-full bg-emerald-600 hover:bg-emerald-500">Ganado</BotonForm>
                 </form>
                 <button className="boton bg-red-600/80 hover:bg-red-500" onClick={() => setPerder(true)}>
                   Perdido
@@ -154,7 +155,7 @@ export function Encabezado({
               <form action={cambiarEstatus}>
                 <input type="hidden" name="id" value={p.id} />
                 <input type="hidden" name="estatus" value="abierto" />
-                <button className="boton-sec">Reabrir</button>
+                <BotonForm className="boton-sec">Reabrir</BotonForm>
               </form>
             )}
           </div>

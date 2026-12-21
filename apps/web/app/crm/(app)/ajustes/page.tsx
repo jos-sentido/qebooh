@@ -1,6 +1,7 @@
 import { CambiarClave, EditorEtapas } from "@/components/crm/equipo";
 import { etapas as leerEtapas } from "@/lib/crm/crm";
 import { persistente } from "@/lib/crm/datos";
+import { etapaDeEntrada } from "@/lib/crm/presentacion";
 import { requerirUsuario } from "@/lib/crm/sesion";
 
 export const metadata = { title: "Ajustes" };
@@ -18,6 +19,11 @@ export default async function PaginaAjustes() {
             Columnas del tablero y la probabilidad de cierre que se asigna al entrar a cada una. Ganado y perdido no son etapas: son el cierre.
           </p>
           <EditorEtapas etapas={etapas} />
+          <p className="mt-4 border-t border-borde pt-3 text-xs text-texto-tenue">
+            Los prospectos registrados desde la presentación comercial entran en{" "}
+            <span className="text-texto">«{etapaDeEntrada(etapas)?.nombre ?? "—"}»</span>: la etapa llamada «Presentación
+            realizada» o, si no existe, la primera.
+          </p>
         </section>
       )}
       <section className="tarjeta p-5">

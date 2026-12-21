@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Logo, cn } from "@qebooh/ui";
 import { salir } from "@/lib/crm/acciones";
 import type { UsuarioPublico } from "@/lib/crm/tipos";
-import { Avatar } from "./ui";
+import { Avatar, BotonForm } from "./ui";
 
 const ENLACES = [
   { href: "/crm", texto: "Pipeline", icono: "▦" },
@@ -66,7 +66,7 @@ export function Navegacion({ usuario, pendientes }: { usuario: UsuarioPublico; p
             <p className="text-xs text-texto-tenue">{usuario.rol === "admin" ? "Administrador" : "Vendedor"}</p>
           </div>
           <form action={salir}>
-            <button className="boton-chico" title="Salir">Salir</button>
+            <BotonForm className="boton-chico" title="Salir">Salir</BotonForm>
           </form>
         </div>
       </aside>

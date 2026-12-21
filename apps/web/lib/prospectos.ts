@@ -136,6 +136,7 @@ function conservarDiagnostico(entrada: Entrada, previo: Diagnostico | null | und
 
 interface Registro {
   listar(): Promise<Prospecto[]>;
+  obtener(id: string): Promise<Prospecto | null>;
   guardar(id: string | null, entrada: Entrada): Promise<Prospecto>;
 }
 
@@ -145,6 +146,10 @@ class RegistroMemoria implements Registro {
 
   async listar() {
     return [...this.datos.values()].sort((a, b) => b.actualizado.localeCompare(a.actualizado));
+  }
+
+  async obtener(id: string) {
+    return this.datos.get(id) ?? null;
   }
 
   async guardar(id: string | null, entrada: Entrada) {
@@ -172,6 +177,14 @@ class RegistroFirestore implements Registro {
       delete datos["marca"];
       return { ...(datos as Omit<Prospecto, "id">), id: doc.id };
     });
+  }
+
+  async obtener(id: string) {
+    const doc = await this.col.doc(id).get();
+    if (!doc.exists) return null;
+    const datos = doc.data()!;
+    delete datos["marca"];
+    return { ...(datos as Omit<Prospecto, "id">), id: doc.id };
   }
 
   async guardar(id: string | null, entrada: Entrada) {

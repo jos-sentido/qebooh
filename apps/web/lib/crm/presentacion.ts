@@ -83,8 +83,10 @@ async function guardarNotasJunta(base: string, prospectoId: string, autorId: str
  * pierde texto: lo reparte en una nota por fecha. No hace nada si ya está bien.
  */
 export async function repararNotasJunta(p: Prospecto, r: Registro | null): Promise<void> {
-  for (const base of [`n-junta-${p.id}`, `n-comerciales-${p.id}`]) {
-    const nota = await db().obtener("notas", base);
+  const bases = [`n-junta-${p.id}`, `n-comerciales-${p.id}`];
+  const notas = await Promise.all(bases.map((b) => db().obtener("notas", b)));
+  for (const [i, base] of bases.entries()) {
+    const nota = notas[i];
     if (!nota || !nota.texto.startsWith(`${TITULO_JUNTA}:\n`)) continue;
     const cuerpo = nota.texto.slice(TITULO_JUNTA.length + 2);
     const bloques = notasPorFecha(cuerpo, r?.actualizado ?? nota.creado);
@@ -173,17 +175,40 @@ function aProspecto(r: Registro, etapa: Etapa, orden: number, responsableId: str
  * Trae al pipeline los registros de la presentación que aún no están. Se llama
  * al abrir el pipeline; si el registro no responde, el CRM sigue funcionando.
  */
-export async function sincronizarPresentacion(): Promise<number> {
-  let registros: Registro[];
+const sinAcentos = (t: string) =>
+  t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * Etapa en la que entran los prospectos registrados desde la presentación: la
+ * que se llame «Presentación realizada» (sin importar acentos ni mayúsculas).
+ * Si no existe, la que tenga «presentación» en el nombre; si tampoco, la
+ * primera del pipeline. Su % de probabilidad es el que toman al entrar.
+ */
+export function etapaDeEntrada(lista: Etapa[]): Etapa | undefined {
+  return (
+    lista.find((e) => sinAcentos(e.nombre) === "presentacion realizada") ??
+    lista.find((e) => sinAcentos(e.nombre).includes("presentacion")) ??
+    lista[0]
+  );
+}
+
+/** Lee el registro de la presentación sin romper la página si falla. */
+export async function leerRegistros(): Promise<Registro[]> {
   try {
-    registros = await registroPresentacion().listar();
+    return await registroPresentacion().listar();
   } catch (error) {
     console.error("[crm] No se pudo leer el registro de la presentación:", error);
-    return 0;
+    return [];
   }
+}
+
+/**
+ * Recibe lo que la página ya leyó (registros y prospectos, en paralelo con lo
+ * demás) para no volver a leer. Devuelve cuántos prospectos nuevos entraron.
+ */
+export async function sincronizarPresentacion(registros: Registro[], guardados: Prospecto[]): Promise<number> {
   if (registros.length === 0) return 0;
 
-  const guardados = await db().listar("prospectos");
   const existentes = new Set(guardados.map((p) => p.id));
   await traerNotasEditadas(registros, guardados);
   const nuevos = registros.filter((r) => !existentes.has(idDesdeRegistro(r.id)));
@@ -195,7 +220,7 @@ export async function sincronizarPresentacion(): Promise<number> {
     .sort((a, b) => a.creado.localeCompare(b.creado))[0];
   if (!admin) return 0;
 
-  const [primera] = await etapas();
+  const primera = etapaDeEntrada(await etapas());
   if (!primera) return 0;
   let orden = (await db().donde("prospectos", "etapaId", primera.id)).length;
 
@@ -258,7 +283,7 @@ export async function registroDe(p: Prospecto): Promise<Registro | null> {
   const id = p.origen?.presentacion;
   if (!id) return null;
   try {
-    return (await registroPresentacion().listar()).find((r) => r.id === id) ?? null;
+    return await registroPresentacion().obtener(id);
   } catch {
     return null;
   }
