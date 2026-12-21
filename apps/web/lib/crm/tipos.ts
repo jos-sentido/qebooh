@@ -56,6 +56,11 @@ export type DetallesComerciales = {
   /** Recurrencia del ingreso: único, mensual, anual… */
   recurrencia: "unico" | "mensual" | "anual";
   probabilidad: number;
+  /**
+   * true cuando alguien fijó la probabilidad a mano: entonces cambiar de etapa
+   * ya no la reemplaza por la de la etapa. Sin el campo, manda la etapa.
+   */
+  probabilidadManual?: boolean;
   cierreEstimado: string;
   fuente: string;
   industria: string;

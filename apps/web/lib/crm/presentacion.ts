@@ -19,6 +19,81 @@ import type { Etapa, Nota, Prospecto, Usuario } from "./tipos";
 
 export const PREFIJO_ID = "pres-";
 
+// --- Notas de la junta con sus fechas ----------------------------------------
+
+const TITULO_JUNTA = "Notas de la junta (presentación)";
+const MESES: Record<string, string> = {
+  ene: "01", feb: "02", mar: "03", abr: "04", may: "05", jun: "06",
+  jul: "07", ago: "08", sep: "09", oct: "10", nov: "11", dic: "12",
+};
+const FECHA_EN_TEXTO = /\b(\d{1,2})[-\s/]+(ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)[a-z]*\.?[-\s/]+(\d{4})\b/i;
+
+/** Día (AAAA-MM-DD) en hora de México. */
+function diaMx(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+}
+
+/**
+ * Las notas de la junta suelen juntar varias fechas en un mismo texto
+ * ("ESTADO (21-dic-2026)…", "DE LA 1.ª JUNTA (25-nov-2026)…"). Se parten por
+ * párrafo: cada párrafo con una fecha distinta abre un bloque nuevo con esa
+ * fecha, y los párrafos sin fecha van con el bloque en el que están (los del
+ * principio, con el primero que tenga fecha). Sin ninguna fecha, todo es un
+ * bloque con la fecha de respaldo. Si el día coincide con el respaldo se usa el
+ * respaldo (con su hora); si no, las 12:00 de ese día.
+ */
+export function notasPorFecha(texto: string, respaldo: string): { texto: string; creado: string }[] {
+  const parrafos = texto.trim().split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  const bloques: { dia: string | null; parrafos: string[] }[] = [];
+  for (const par of parrafos) {
+    const m = par.match(FECHA_EN_TEXTO);
+    const dia = m ? `${m[3]}-${MESES[m[2]!.slice(0, 3).toLowerCase()]}-${m[1]!.padStart(2, "0")}` : null;
+    const ultimo = bloques[bloques.length - 1];
+    if (!ultimo || (dia && ultimo.dia && dia !== ultimo.dia)) bloques.push({ dia, parrafos: [par] });
+    else {
+      ultimo.parrafos.push(par);
+      if (dia && !ultimo.dia) ultimo.dia = dia;
+    }
+  }
+  return bloques.map((b) => ({
+    texto: b.parrafos.join("\n\n"),
+    creado: !b.dia || b.dia === diaMx(respaldo) ? respaldo : new Date(`${b.dia}T12:00:00-06:00`).toISOString(),
+  }));
+}
+
+/** Escribe las notas de la junta como una nota por fecha: `base`, `base-2`, … */
+async function guardarNotasJunta(base: string, prospectoId: string, autorId: string, texto: string, respaldo: string) {
+  const bloques = notasPorFecha(texto, respaldo);
+  for (const [i, b] of bloques.entries()) {
+    const nota: Nota = {
+      id: i === 0 ? base : `${base}-${i + 1}`,
+      prospectoId,
+      tipo: "nota",
+      texto: `${TITULO_JUNTA}:\n${b.texto}`,
+      autorId,
+      creado: b.creado,
+    };
+    await db().guardar("notas", nota);
+  }
+}
+
+/**
+ * Arreglo de las notas de la junta que entraron como un solo bloque con la
+ * fecha de la primera junta. Sólo toca esas notas automáticas (ids fijos) y no
+ * pierde texto: lo reparte en una nota por fecha. No hace nada si ya está bien.
+ */
+export async function repararNotasJunta(p: Prospecto, r: Registro | null): Promise<void> {
+  for (const base of [`n-junta-${p.id}`, `n-comerciales-${p.id}`]) {
+    const nota = await db().obtener("notas", base);
+    if (!nota || !nota.texto.startsWith(`${TITULO_JUNTA}:\n`)) continue;
+    const cuerpo = nota.texto.slice(TITULO_JUNTA.length + 2);
+    const bloques = notasPorFecha(cuerpo, r?.actualizado ?? nota.creado);
+    if (bloques.length === 1 && diaMx(bloques[0]!.creado) === diaMx(nota.creado)) continue;
+    await guardarNotasJunta(base, p.id, nota.autorId, cuerpo, r?.actualizado ?? nota.creado);
+  }
+}
+
+
 export function idDesdeRegistro(registroId: string): string {
   return `${PREFIJO_ID}${registroId}`;
 }
@@ -141,15 +216,7 @@ export async function sincronizarPresentacion(): Promise<number> {
     };
     await db().guardar("notas", nota);
     if (r.notas.trim()) {
-      const junta: Nota = {
-        id: `n-junta-${idDesdeRegistro(r.id)}`,
-        prospectoId: idDesdeRegistro(r.id),
-        tipo: "nota",
-        texto: `Notas de la junta (presentación):\n${r.notas.trim()}`,
-        autorId: resp,
-        creado: r.creado,
-      };
-      await db().guardar("notas", junta);
+      await guardarNotasJunta(`n-junta-${idDesdeRegistro(r.id)}`, idDesdeRegistro(r.id), resp, r.notas.trim(), r.actualizado);
     }
   }
   return nuevos.length;
@@ -226,9 +293,11 @@ export async function moverNotasComerciales(lista: Prospecto[]): Promise<void> {
     const r = p.origen ? registros.find((x) => x.id === p.origen?.presentacion) : undefined;
     if (r && texto === notasDesde(r).trim()) {
       texto = r.notas.trim();
-      titulo = "Notas de la junta (presentación)";
+      titulo = TITULO_JUNTA;
     }
-    if (texto) {
+    if (texto && titulo === TITULO_JUNTA) {
+      await guardarNotasJunta(`n-comerciales-${p.id}`, p.id, p.creadoPor, texto, r?.actualizado ?? p.creado);
+    } else if (texto) {
       const nota: Nota = {
         id: `n-comerciales-${p.id}`,
         prospectoId: p.id,

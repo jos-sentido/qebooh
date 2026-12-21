@@ -13,7 +13,7 @@ import { archivarProspecto, restaurarProspecto } from "@/lib/crm/acciones";
 import { etapas as leerEtapas, puedeEditar, usuarios as leerUsuarios } from "@/lib/crm/crm";
 import { db } from "@/lib/crm/datos";
 import { fecha } from "@/lib/crm/formato";
-import { moverNotasComerciales, registroDe } from "@/lib/crm/presentacion";
+import { moverNotasComerciales, registroDe, repararNotasJunta } from "@/lib/crm/presentacion";
 import { requerirUsuario } from "@/lib/crm/sesion";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -28,15 +28,17 @@ export default async function PaginaProspecto({ params }: { params: Promise<{ id
   if (!p) notFound();
   // Antes de leer la bitácora: lo que quedara en "Notas comerciales" pasa a ella.
   await moverNotasComerciales([p]);
+  const registro = await registroDe(p);
+  // Notas de la junta que entraron en un solo bloque: una nota por fecha.
+  await repararNotasJunta(p, registro);
 
-  const [etapas, usuarios, actividades, notas, adjuntos, reuniones, registro] = await Promise.all([
+  const [etapas, usuarios, actividades, notas, adjuntos, reuniones] = await Promise.all([
     leerEtapas(),
     leerUsuarios(),
     db().donde("actividades", "prospectoId", id),
     db().donde("notas", "prospectoId", id),
     db().donde("adjuntos", "prospectoId", id),
     db().donde("reuniones", "prospectoId", id),
-    registroDe(p),
   ]);
   const editable = puedeEditar(p, usuario);
   const creador = usuarios.find((u) => u.id === p.creadoPor);

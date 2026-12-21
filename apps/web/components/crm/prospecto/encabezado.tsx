@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
-import { cambiarEstatus, moverProspecto } from "@/lib/crm/acciones";
+import { cambiarEstatus, editarCifra, moverProspecto } from "@/lib/crm/acciones";
 import { ETIQUETA_ESTATUS, dinero } from "@/lib/crm/formato";
 import type { Etapa, Prospecto } from "@/lib/crm/tipos";
 import { Enviar, Insignia, Modal } from "../ui";
@@ -30,21 +30,53 @@ export function Encabezado({
   const [pendiente, iniciar] = useTransition();
   const [perder, setPerder] = useState(false);
   const indice = etapas.findIndex((e) => e.id === p.etapaId);
-  const datos: { k: string; v: ReactNode }[] = [
+  const etapaActual = etapas[indice];
+  const datos: { k: string; v: ReactNode; pie?: ReactNode }[] = [
     {
       k: "Valor",
       v: (
-        <span className="font-mono">
-          {dinero(p.detalles.valor, p.detalles.moneda)}
-          {p.detalles.recurrencia !== "unico" && (
-            <span className="text-texto-tenue"> /{p.detalles.recurrencia === "mensual" ? "mes" : "año"}</span>
-          )}
-        </span>
+        <Cifra
+          editable={editable}
+          inicial={p.detalles.valor ? String(p.detalles.valor) : ""}
+          placeholder="Ej. 450000"
+          guardar={(v) => editarCifra(p.id, "valor", v)}
+        >
+          <span className="font-mono">
+            {dinero(p.detalles.valor, p.detalles.moneda)}
+            {p.detalles.recurrencia !== "unico" && (
+              <span className="text-texto-tenue"> /{p.detalles.recurrencia === "mensual" ? "mes" : "año"}</span>
+            )}
+          </span>
+        </Cifra>
       ),
     },
     {
       k: "Probabilidad",
-      v: <span className="font-mono">{p.detalles.probabilidad}%</span>,
+      v: (
+        <Cifra
+          editable={editable && p.estatus === "abierto"}
+          inicial={String(p.detalles.probabilidad)}
+          placeholder="0–100"
+          guardar={(v) => editarCifra(p.id, "probabilidad", v)}
+        >
+          <span className="font-mono">{p.detalles.probabilidad}%</span>
+          <span className="text-[11px] text-texto-tenue">
+            {" "}
+            · {p.estatus !== "abierto" ? "cerrado" : p.detalles.probabilidadManual ? "ajustada" : "según etapa"}
+          </span>
+        </Cifra>
+      ),
+      pie:
+        editable && p.estatus === "abierto" && p.detalles.probabilidadManual && etapaActual ? (
+          <button
+            type="button"
+            disabled={pendiente}
+            onClick={() => iniciar(async () => void (await editarCifra(p.id, "probabilidadEtapa")))}
+            className="text-[11px] text-texto-tenue underline-offset-2 hover:text-texto hover:underline"
+          >
+            Usar la de la etapa ({etapaActual.probabilidad}%)
+          </button>
+        ) : null,
     },
     { k: "Responsable", v: responsable ?? "—" },
     {
@@ -78,6 +110,7 @@ export function Encabezado({
           <div key={d.k} className="min-w-0 bg-superficie px-3 py-2">
             <dt className="text-[11px] text-texto-tenue">{d.k}</dt>
             <dd className="truncate">{d.v}</dd>
+            {d.pie}
           </div>
         ))}
       </dl>
@@ -157,5 +190,71 @@ export function Encabezado({
         </form>
       </Modal>
     </header>
+  );
+}
+
+/**
+ * Cifra del encabezado que se edita en su lugar: clic, escribir, Enter guarda,
+ * Esc cancela. El cambio queda en la bitácora (editarCifra).
+ */
+function Cifra({
+  editable,
+  inicial,
+  placeholder,
+  guardar,
+  children,
+}: {
+  editable: boolean;
+  inicial: string;
+  placeholder: string;
+  guardar: (valor: string) => Promise<{ error?: string }>;
+  children: ReactNode;
+}) {
+  const [editando, setEditando] = useState(false);
+  const [error, setError] = useState("");
+  const [pendiente, iniciar] = useTransition();
+  if (!editable) return <>{children}</>;
+  if (!editando)
+    return (
+      <button
+        type="button"
+        onClick={() => setEditando(true)}
+        title="Clic para editar"
+        className="-mx-1 max-w-full truncate rounded px-1 text-left hover:bg-superficie-alta"
+      >
+        {children} <span aria-hidden className="text-[11px] text-texto-tenue">✎</span>
+      </button>
+    );
+  return (
+    <form
+      className="flex items-center gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const valor = String(new FormData(e.currentTarget).get("v") ?? "");
+        iniciar(async () => {
+          const r = await guardar(valor);
+          if (r.error) setError(r.error);
+          else {
+            setError("");
+            setEditando(false);
+          }
+        });
+      }}
+    >
+      <input
+        name="v"
+        autoFocus
+        inputMode="decimal"
+        defaultValue={inicial}
+        placeholder={placeholder}
+        onKeyDown={(e) => e.key === "Escape" && setEditando(false)}
+        aria-invalid={Boolean(error)}
+        className="campo h-7 min-w-0 flex-1 px-2 py-0 font-mono text-sm"
+      />
+      <button disabled={pendiente} className="boton-chico">
+        {pendiente ? "…" : "OK"}
+      </button>
+      {error && <span className="text-[11px] text-red-300">{error}</span>}
+    </form>
   );
 }

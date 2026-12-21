@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { archivos, db } from "./datos";
 import { anotarSistema, etapas, hayUsuarios, puedeEditar } from "./crm";
-import { COLORES_USUARIO, ETIQUETA_ESTATUS, ahora, fecha, nuevoId } from "./formato";
+import { COLORES_USUARIO, ETIQUETA_ESTATUS, ahora, dinero, fecha, nuevoId } from "./formato";
 import {
   abrirSesion,
   cerrarSesion,
@@ -186,11 +186,14 @@ export async function borrarEtapa(f: FormData): Promise<void> {
 
 function detallesDeForm(f: FormData, base?: DetallesComerciales): DetallesComerciales {
   const recurrencia = texto(f, "recurrencia");
+  const probabilidad = Math.min(100, Math.max(0, Math.round(numero(f, "probabilidad"))));
   return {
     valor: numero(f, "valor"),
     moneda: texto(f, "moneda") === "USD" ? "USD" : "MXN",
     recurrencia: recurrencia === "mensual" || recurrencia === "anual" ? recurrencia : "unico",
-    probabilidad: Math.min(100, Math.max(0, numero(f, "probabilidad"))),
+    probabilidad,
+    // Si la cambiaron en el formulario queda como ajustada a mano.
+    probabilidadManual: Boolean(base?.probabilidadManual) || (base !== undefined && probabilidad !== base.probabilidad),
     cierreEstimado: texto(f, "cierreEstimado"),
     fuente: texto(f, "fuente"),
     industria: texto(f, "industria"),
@@ -261,6 +264,49 @@ export async function actualizarProspecto(_: Resultado, f: FormData): Promise<Re
   }
 }
 
+/**
+ * Edición rápida desde el encabezado de la ficha: valor, probabilidad ajustada
+ * a mano, o volver a la probabilidad de la etapa. Cada cambio queda en la bitácora.
+ */
+export async function editarCifra(
+  id: string,
+  campo: "valor" | "probabilidad" | "probabilidadEtapa",
+  entrada = "",
+): Promise<{ error?: string }> {
+  try {
+    const { usuario, p } = await prospectoEditable(id);
+    const d = p.detalles;
+    if (campo === "valor") {
+      const valor = Number(entrada.replace(/[$,\s]/g, ""));
+      if (!Number.isFinite(valor) || valor < 0) return { error: "Escribe una cantidad válida." };
+      if (valor === d.valor) return {};
+      await db().actualizar("prospectos", id, { detalles: { ...d, valor }, actualizado: ahora() });
+      await anotarSistema(id, usuario.id, `Cambió el valor de ${dinero(d.valor, d.moneda)} a ${dinero(valor, d.moneda)}.`);
+    } else if (campo === "probabilidad") {
+      const probabilidad = Math.round(Number(entrada.replace("%", "")));
+      if (!Number.isFinite(probabilidad) || probabilidad < 0 || probabilidad > 100) return { error: "Entre 0 y 100." };
+      await db().actualizar("prospectos", id, {
+        detalles: { ...d, probabilidad, probabilidadManual: true },
+        actualizado: ahora(),
+      });
+      if (probabilidad !== d.probabilidad)
+        await anotarSistema(id, usuario.id, `Ajustó la probabilidad de ${d.probabilidad}% a ${probabilidad}%.`);
+    } else {
+      const etapa = (await etapas()).find((e) => e.id === p.etapaId);
+      if (!etapa) return {};
+      await db().actualizar("prospectos", id, {
+        detalles: { ...d, probabilidad: etapa.probabilidad, probabilidadManual: false },
+        actualizado: ahora(),
+      });
+      await anotarSistema(id, usuario.id, `Volvió a la probabilidad de la etapa «${etapa.nombre}» (${etapa.probabilidad}%).`);
+    }
+    refrescar(id);
+    return {};
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 /** Mover en el tablero: cambia de etapa y reordena la columna destino. */
 export async function moverProspecto(id: string, etapaId: string, indice: number): Promise<void> {
   const { usuario, p } = await prospectoEditable(id);
@@ -280,7 +326,10 @@ export async function moverProspecto(id: string, etapaId: string, indice: number
     etapaId,
     orden: columna.findIndex((x) => x.id === id),
     actualizado: ahora(),
-    ...(cambiaEtapa ? { detalles: { ...p.detalles, probabilidad: destino.probabilidad } } : {}),
+    // La probabilidad sigue a la etapa salvo que alguien la haya ajustado a mano.
+    ...(cambiaEtapa && !p.detalles.probabilidadManual
+      ? { detalles: { ...p.detalles, probabilidad: destino.probabilidad } }
+      : {}),
   });
   if (cambiaEtapa) {
     const origen = todas.find((e) => e.id === p.etapaId);
@@ -299,7 +348,18 @@ export async function cambiarEstatus(f: FormData): Promise<void> {
     motivoPerdida: estatus === "perdido" ? motivo : "",
     cerrado: estatus === "abierto" ? null : ahora(),
     actualizado: ahora(),
-    detalles: { ...p.detalles, probabilidad: estatus === "ganado" ? 100 : estatus === "perdido" ? 0 : p.detalles.probabilidad },
+    detalles: {
+      ...p.detalles,
+      probabilidad:
+        estatus === "ganado"
+          ? 100
+          : estatus === "perdido"
+            ? 0
+            : // Al reabrir vuelve a la de su etapa, salvo que estuviera ajustada a mano.
+              p.detalles.probabilidadManual
+              ? p.detalles.probabilidad
+              : ((await etapas()).find((e) => e.id === p.etapaId)?.probabilidad ?? p.detalles.probabilidad),
+    },
   });
   const texto_ =
     estatus === "abierto"
