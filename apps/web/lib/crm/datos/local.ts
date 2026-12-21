@@ -25,6 +25,7 @@ function vacia(): Base {
     notas: {},
     adjuntos: {},
     reuniones: {},
+    ajustes: {},
   };
 }
 

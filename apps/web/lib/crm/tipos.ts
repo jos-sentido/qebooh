@@ -122,6 +122,20 @@ export type Actividad = {
   completadaEn: string | null;
   creadoPor: string;
   creado: string;
+  /** Tarea espejo en Asana (lib/crm/asana.ts), si la sincronización está activa. */
+  asana?: { gid: string; url: string };
+  /** Algo no llegó a Asana (crear o completar) y queda para reintentar. */
+  asanaPendiente?: boolean;
+};
+
+/** Configuración de la sincronización con Asana (un solo documento, id "asana"). */
+export type AjusteAsana = {
+  id: "asana";
+  proyectoGid: string;
+  proyectoNombre: string;
+  workspaceGid: string;
+  actualizadoPor: string;
+  actualizado: string;
 };
 
 /**
@@ -182,6 +196,7 @@ export type Colecciones = {
   notas: Nota;
   adjuntos: Adjunto;
   reuniones: Reunion;
+  ajustes: AjusteAsana;
 };
 
 export type NombreColeccion = keyof Colecciones;

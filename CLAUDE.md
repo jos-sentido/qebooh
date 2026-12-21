@@ -385,6 +385,12 @@ en el CSS.
 
 - **Asana: sólo lectura.** No crear ni modificar tareas desde código o agentes;
   únicamente reflejar datos en dashboards o documentos.
+  - **Única excepción, autorizada (2026-12-21): el CRM** (`apps/web/lib/crm/asana.ts`).
+    Con `ASANA_TOKEN`, en el proyecto `1211973108501269` (espacio
+    `1113680433356414`) o el que un admin elija en Ajustes, cada actividad
+    nueva del CRM crea su tarea, completarla la completa y borrarla sólo deja un
+    comentario. Nunca borra ni edita otras tareas, y sólo escribe en ese proyecto.
+    Cualquier otro uso sigue siendo sólo lectura.
   - Proyecto QEB React: GID `1212297240867460`
   - Convención de tags por cliente: `visita (cliente)` — ej. `visita imu`, GID `1214053553753871`
 - **Defensa de IP**: QEB es producto propio y su historial de desarrollo es el

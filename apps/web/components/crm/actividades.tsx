@@ -62,6 +62,12 @@ export function FilaActividad({
               {fecha(a.vence, true)}
             </span>
           )}
+          {a.asana && (
+            <a href={a.asana.url} target="_blank" rel="noreferrer" className="hover:text-texto hover:underline">
+              Asana ↗
+            </a>
+          )}
+          {a.asanaPendiente && <span className="text-ambar" title="Se reintenta desde Ajustes">Sin sincronizar con Asana</span>}
         </p>
       </div>
       <Avatar usuario={usuarios.get(a.asignadoId)} tamano="sm" />

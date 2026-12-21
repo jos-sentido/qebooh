@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ajusteAsana, avisarCancelacionEnAsana, completarEnAsana, crearEnAsana, proyectosAsana } from "./asana";
 import { archivos, db } from "./datos";
 import { anotarSistema, etapas, hayUsuarios, puedeEditar } from "./crm";
 import { COLORES_USUARIO, ETIQUETA_ESTATUS, ahora, dinero, fecha, nuevoId } from "./formato";
@@ -475,6 +476,11 @@ export async function crearActividad(f: FormData): Promise<void> {
     creado: ahora(),
   };
   await db().guardar("actividades", actividad);
+  // Espejo en Asana (si está configurado). Si falla, queda pendiente; la
+  // actividad ya está guardada en el CRM.
+  const asignado = await db().obtener("usuarios", actividad.asignadoId);
+  const espejo = await crearEnAsana(actividad, p, asignado?.correo ?? "");
+  if (espejo) await db().actualizar("actividades", actividad.id, espejo);
   refrescar(p.id);
 }
 
@@ -484,6 +490,10 @@ export async function alternarActividad(id: string): Promise<void> {
   if (!a) return;
   const completada = !a.completada;
   await db().actualizar("actividades", id, { completada, completadaEn: completada ? ahora() : null });
+  if (a.asana) {
+    const pendiente = await completarEnAsana({ ...a, completada });
+    if (pendiente !== Boolean(a.asanaPendiente)) await db().actualizar("actividades", id, { asanaPendiente: pendiente });
+  }
   if (completada) await anotarSistema(a.prospectoId, usuario.id, `Completó la actividad «${a.titulo}».`);
   refrescar(a.prospectoId);
 }
@@ -491,8 +501,10 @@ export async function alternarActividad(id: string): Promise<void> {
 export async function borrarActividad(f: FormData): Promise<void> {
   const a = await db().obtener("actividades", texto(f, "id"));
   if (!a) return;
-  await prospectoEditable(a.prospectoId);
+  const { usuario } = await prospectoEditable(a.prospectoId);
   await db().borrar("actividades", a.id);
+  // En Asana no se borra nada: sólo se deja constancia en la tarea.
+  await avisarCancelacionEnAsana(a, usuario.nombre);
   refrescar(a.prospectoId);
 }
 
@@ -591,4 +603,76 @@ export async function estadoReunion(f: FormData): Promise<void> {
   await db().actualizar("reuniones", r.id, { estado });
   await anotarSistema(r.prospectoId, usuario.id, `Marcó la reunión «${r.titulo}» como ${estado}.`);
   refrescar(r.prospectoId);
+}
+
+// --- Asana ---------------------------------------------------------------------
+
+/** Elige el proyecto de Asana donde se crean las tareas (sólo admin). */
+export async function guardarProyectoAsana(_: Resultado, f: FormData): Promise<Resultado> {
+  const usuario = await requerirUsuario();
+  if (usuario.rol !== "admin") return { error: "Sólo un administrador puede cambiar esto." };
+  const gid = texto(f, "proyecto");
+  if (!gid) {
+    // Se guarda vacío (no se borra) para que no vuelva al proyecto predeterminado.
+    await db().guardar("ajustes", {
+      id: "asana",
+      proyectoGid: "",
+      proyectoNombre: "",
+      workspaceGid: "",
+      actualizadoPor: usuario.id,
+      actualizado: ahora(),
+    });
+    refrescar();
+    return { ok: "Sincronización con Asana desactivada." };
+  }
+  let proyecto;
+  try {
+    proyecto = (await proyectosAsana()).find((x) => x.gid === gid);
+  } catch {
+    return { error: "No se pudo consultar Asana. Revisa el token." };
+  }
+  if (!proyecto) return { error: "Ese proyecto ya no está disponible en Asana." };
+  await db().guardar("ajustes", {
+    id: "asana",
+    proyectoGid: proyecto.gid,
+    proyectoNombre: proyecto.nombre,
+    workspaceGid: proyecto.workspaceGid,
+    actualizadoPor: usuario.id,
+    actualizado: ahora(),
+  });
+  refrescar();
+  return { ok: `Las actividades nuevas se crearán en «${proyecto.nombre}».` };
+}
+
+/**
+ * Reintenta lo que no llegó a Asana: crea las tareas que faltan y vuelve a
+ * mandar el estado de completada. Sólo actividades marcadas como pendientes.
+ */
+export async function reintentarAsana(_: Resultado): Promise<Resultado> {
+  const usuario = await requerirUsuario();
+  if (usuario.rol !== "admin") return { error: "Sólo un administrador puede hacer esto." };
+  if (!(await ajusteAsana())) return { error: "Primero elige un proyecto de Asana." };
+  const pendientes = await db().donde("actividades", "asanaPendiente", true);
+  let listas = 0;
+  for (const a of pendientes) {
+    if (a.asana) {
+      const sigue = await completarEnAsana(a);
+      if (!sigue) {
+        await db().actualizar("actividades", a.id, { asanaPendiente: false });
+        listas++;
+      }
+      continue;
+    }
+    const p = await db().obtener("prospectos", a.prospectoId);
+    if (!p) continue;
+    const asignado = await db().obtener("usuarios", a.asignadoId);
+    const espejo = await crearEnAsana(a, p, asignado?.correo ?? "");
+    if (espejo) await db().actualizar("actividades", a.id, espejo);
+    if (espejo && !espejo.asanaPendiente) listas++;
+  }
+  refrescar();
+  if (pendientes.length === 0) return { ok: "No hay nada pendiente." };
+  return listas === pendientes.length
+    ? { ok: `Listo: ${listas} sincronizada${listas === 1 ? "" : "s"}.` }
+    : { error: `Se sincronizaron ${listas} de ${pendientes.length}. Revisa el token o el proyecto.` };
 }
